@@ -269,6 +269,31 @@ h1, h2, h3, h4 {{ font-family: 'Space Grotesk', sans-serif !important; color: {T
   .hero {{ padding: 40px 24px 36px; }}
   .cgrid {{ grid-template-columns: 1fr; }}
 }}
+
+/* ---------- TOP NAVIGATION TABS ---------- */
+[data-testid="stTabs"] [data-baseweb="tab-list"] {
+  gap: 8px;
+  border-bottom: 1px solid rgba(80, 150, 220, 0.20);
+  background: rgba(16, 26, 46, 0.72);
+  padding: 8px 10px 0;
+  border-radius: 14px 14px 0 0;
+}
+[data-testid="stTabs"] button[role="tab"] {
+  color: #9AAAC0;
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 600;
+  border-radius: 10px 10px 0 0;
+  padding: 12px 18px;
+}
+[data-testid="stTabs"] button[role="tab"][aria-selected="true"] {
+  color: #00D9FF;
+  background: rgba(22, 139, 255, 0.12);
+  border-bottom: 2px solid #00D9FF;
+}
+[data-testid="stTabs"] button[role="tab"]:hover {
+  color: #F4F7FC;
+}
+
 </style>
 """, unsafe_allow_html=True)
 
@@ -326,332 +351,347 @@ CUBES_SVG = """
 
 
 # ===========================================================================
-# A. HERO
 # ===========================================================================
-st.markdown(f"""
-<div class="hero">
-  {'' if HERO_IMG else CUBES_SVG}
-  <div class="hero-kicker">FINAL PROJECT · TEXT MINING · KELOMPOK 9</div>
-  <h1>ROBLOX REVIEW<br>INTELLIGENCE</h1>
-  <div class="hero-sub">Understanding Player Experience Through Unsupervised Learning</div>
-  <div class="hero-desc">Ribuan ulasan pemain Roblox di Google Play dikelompokkan berdasarkan kemiripan isi,
-  tanpa label, untuk menemukan topik pengalaman pemain: dari keluhan Robux dan bug hingga
-  keseruan bermain bersama teman.</div>
-  <div class="badges"><span class="badge">TEXT MINING</span><span class="badge">TF-IDF</span>
-  <span class="badge">LSA</span><span class="badge">K-MEANS</span></div>
-  <div class="hero-title-block">Analisis Pengelompokan Ulasan Pengguna Aplikasi Roblox Menggunakan Pendekatan
-  Text Clustering Berbasis TF-IDF dan Unsupervised Learning</div>
-</div>
-""", unsafe_allow_html=True)
-
-
+# NAVIGASI UTAMA
 # ===========================================================================
-# B. DATASET OVERVIEW
-# ===========================================================================
-section('01. DATASET OVERVIEW', 'Ringkasan Data & Model',
-        'Ulasan Google Play periode 5–18 Desember 2025 yang lolos tahap cleaning dan preprocessing, '
-        'lalu direpresentasikan dengan TF-IDF unigram + bigram.')
-
-n_komponen = int(model['svd'].n_components)
-n_algo, n_sken = len(evaluasi['algoritma']), len(evaluasi['skenario'])
-kpi = [
-    ('doc', ribu(len(ulasan)), 'Ulasan setelah preprocessing', f'{ribu(N_VALID)} TERKLASTER'),
-    ('grid', f'{K}', 'Jumlah cluster', model['algoritma'].upper()),
-    ('layers', f'{n_komponen}', 'Komponen LSA', 'TRUNCATED SVD + L2'),
-    ('flask', f'{n_algo} + {n_sken}', 'Algoritma + skenario dievaluasi', 'K-MEANS · WARD · NMF'),
-]
-st.markdown('<div class="kpis">' + ''.join(
-    f'<div class="kpi"><div class="kpi-ico">{IKON[i]}</div><div class="kpi-val">{v}</div>'
-    f'<div class="kpi-lab">{lab}</div><div class="kpi-note">{note}</div></div>' for i, v, lab, note in kpi)
-    + '</div>', unsafe_allow_html=True)
+tab_overview, tab_clusters, tab_prediction, tab_evaluation = st.tabs([
+    "01  Overview",
+    "02  Cluster Insights",
+    "03  Prediction Lab",
+    "04  Evaluation",
+])
 
 
-# ===========================================================================
-# C. CLUSTER DISTRIBUTION
-# ===========================================================================
-section('02. CLUSTER DISTRIBUTION', 'Distribusi Ulasan per Cluster',
-        'Jumlah dan persentase ulasan pada setiap cluster hasil K-Means, beserta rata-rata rating bintang '
-        '(rating tidak dipakai saat clustering).')
-
-dist = ringkasan[['cluster', 'nama_cluster', 'jumlah', 'rating_rata2', 'persen_rating_1_2']].copy()
-dist['persen'] = 100 * dist['jumlah'] / dist['jumlah'].sum()
-dist['label'] = dist['cluster'].astype(str) + ' · ' + dist['nama_cluster']
-dist['kode'] = 'C' + dist['cluster'].astype(str)
-dist['teks'] = dist.apply(lambda r: f"{ribu(r.jumlah)}  ({r.persen:.1f}%)", axis=1)
-urutan = dist.sort_values('jumlah', ascending=False)['label'].tolist()
-urutan_kode = dist.sort_values('jumlah', ascending=False)['kode'].tolist()
-
-kiri, kanan = st.columns([1.65, 1], gap='large')
-with kiri:
-    dasar = alt.Chart(dist).encode(
-        y=alt.Y('label:N', sort=urutan, title=None, axis=alt.Axis(labelLimit=420, labelFontSize=13, labelColor=TEXT,
-                                                                  labelPadding=10, ticks=False, domain=False)),
-        x=alt.X('jumlah:Q', title='Jumlah ulasan', axis=alt.Axis(grid=True, tickCount=5, labelExpr=RIBU_LABEL),
-                scale=alt.Scale(domain=[0, dist['jumlah'].max() * 1.28])))
-    batang = dasar.mark_bar(cornerRadiusEnd=6, height=26).encode(
-        color=alt.Color('cluster:N', scale=alt.Scale(domain=list(range(K)), range=AKSEN_CLUSTER), legend=None),
-        tooltip=[alt.Tooltip('nama_cluster:N', title='Cluster'), alt.Tooltip('jumlah:Q', title='Jumlah', format=','),
-                 alt.Tooltip('persen:Q', title='Persentase (%)', format='.1f'),
-                 alt.Tooltip('rating_rata2:Q', title='Rating rata-rata', format='.2f')])
-    teks = dasar.mark_text(align='left', dx=8, color=TEXT, fontSize=12, font=MONO).encode(text='teks:N')
-    st.altair_chart((batang + teks).properties(height=K * 52 + 20), width='stretch')
-with kanan:
-    rating = alt.Chart(dist).mark_circle(size=260, opacity=.95, stroke=BG, strokeWidth=2).encode(
-        x=alt.X('rating_rata2:Q', title='Rating rata-rata (1–5)', scale=alt.Scale(domain=[1, 5])),
-        y=alt.Y('kode:N', sort=urutan_kode, title=None,
-                axis=alt.Axis(labelColor=TEXT, labelFont=MONO, ticks=False, domain=False, labelPadding=8)),
-        color=alt.Color('cluster:N', scale=alt.Scale(domain=list(range(K)), range=AKSEN_CLUSTER), legend=None),
-        tooltip=[alt.Tooltip('nama_cluster:N', title='Cluster'), alt.Tooltip('rating_rata2:Q', title='Rating', format='.2f'),
-                 alt.Tooltip('persen_rating_1_2:Q', title='Rating 1–2 (%)', format='.1f')])
-    garis = alt.Chart(dist.assign(awal=1.0)).mark_rule(color='rgba(154,170,192,.25)', strokeWidth=2).encode(
-        x='awal:Q', x2='rating_rata2:Q', y=alt.Y('kode:N', sort=urutan_kode))
-    nilai = rating.mark_text(dy=-16, color=TEXT, fontSize=11, font=MONO).encode(
-        text=alt.Text('rating_rata2:Q', format='.2f'))
-    st.altair_chart((garis + rating + nilai).properties(height=K * 52 + 20), width='stretch')
-st.markdown('<div class="note">Kiri: jumlah ulasan dan persentase. Kanan: rata-rata rating bintang tiap cluster (C = nomor cluster). '
-            'Rating berasal dari ulasan asli, bukan input model.</div>', unsafe_allow_html=True)
+with tab_overview:
+    # A. HERO
+    # ===========================================================================
+    st.markdown(f"""
+    <div class="hero">
+      {'' if HERO_IMG else CUBES_SVG}
+      <div class="hero-kicker">FINAL PROJECT · TEXT MINING · KELOMPOK 9</div>
+      <h1>ROBLOX REVIEW<br>INTELLIGENCE</h1>
+      <div class="hero-sub">Understanding Player Experience Through Unsupervised Learning</div>
+      <div class="hero-desc">Ribuan ulasan pemain Roblox di Google Play dikelompokkan berdasarkan kemiripan isi,
+      tanpa label, untuk menemukan topik pengalaman pemain: dari keluhan Robux dan bug hingga
+      keseruan bermain bersama teman.</div>
+      <div class="badges"><span class="badge">TEXT MINING</span><span class="badge">TF-IDF</span>
+      <span class="badge">LSA</span><span class="badge">K-MEANS</span></div>
+      <div class="hero-title-block">Analisis Pengelompokan Ulasan Pengguna Aplikasi Roblox Menggunakan Pendekatan
+      Text Clustering Berbasis TF-IDF dan Unsupervised Learning</div>
+    </div>
+    """, unsafe_allow_html=True)
 
 
-# ===========================================================================
-# D. CLUSTER INTELLIGENCE
-# ===========================================================================
-section('03. CLUSTER INTELLIGENCE', 'Eksplorasi Enam Cluster',
-        'Kata kunci = rata-rata bobot TF-IDF tertinggi di cluster. Contoh ulasan = ulasan asli yang paling dekat '
-        'ke pusat (centroid) cluster. Interpretasi disusun dari kata kunci dan contoh ulasan.')
+    # ===========================================================================
+    # B. DATASET OVERVIEW
+    # ===========================================================================
+    section('01. DATASET OVERVIEW', 'Ringkasan Data & Model',
+            'Ulasan Google Play periode 5–18 Desember 2025 yang lolos tahap cleaning dan preprocessing, '
+            'lalu direpresentasikan dengan TF-IDF unigram + bigram.')
 
-kartu = []
-for _, r in dist.sort_values('cluster').iterrows():
-    c = int(r.cluster)
-    acc = AKSEN_CLUSTER[c % len(AKSEN_CLUSTER)]
-    chips = ''.join(f'<span class="chip">{escape(w)}</span>' for w in KATA[c][:8])
-    quotes = ''.join(f'<div class="quote">“{escape(str(ulasan.at[i, "original_text"])[:180])}'
-                     f'{"…" if len(str(ulasan.at[i, "original_text"])) > 180 else ""}”</div>' for i in WAKIL[c])
-    interp = escape(INTERPRETASI.get(r.nama_cluster, 'Interpretasi belum ditulis untuk nama cluster ini.'))
-    kartu.append(f"""
-    <div class="ccard" style="--acc:{acc}">
-      <div class="ccard-head"><span class="cno">C{c}</span><div class="cname">{escape(r.nama_cluster)}</div></div>
-      <div class="cstats">
-        <div class="cstat"><b>{ribu(r.jumlah)}</b><span>ulasan</span></div>
-        <div class="cstat"><b>{r.persen:.1f}%</b><span>dari total</span></div>
-        <div class="cstat"><b>{r.rating_rata2:.2f}</b><span>rating rata-rata</span></div>
-        <div class="cstat"><b>{r.persen_rating_1_2:.0f}%</b><span>rating 1–2</span></div>
-      </div>
-      <div class="cinterp">{interp}</div>
-      <div class="mini-lab">KATA KUNCI DOMINAN</div><div class="chips">{chips}</div>
-      <div class="mini-lab">CONTOH ULASAN</div>{quotes}
-    </div>""")
-st.markdown('<div class="cgrid">' + ''.join(kartu) + '</div>', unsafe_allow_html=True)
-
-# Penjelajah ulasan per cluster (fitur "Jelajahi cluster" versi lama)
-st.markdown('<div class="sub-title">Jelajahi ulasan</div>'
-            '<div class="note">Pilih cluster dan cari kata untuk melihat ulasan asli di dalamnya.</div>',
-            unsafe_allow_html=True)
-j1, j2 = st.columns([1, 1.3])
-with j1:
-    c_pilih = st.selectbox('Cluster', list(NAMA), format_func=lambda c: f'C{c} · {NAMA[c]}', key='jelajah_cluster')
-with j2:
-    cari = st.text_input('Cari kata (opsional)', placeholder='mis. robux, fish it, login', key='jelajah_cari')
-anggota = ulasan[ulasan['cluster'] == c_pilih]
-if cari:
-    anggota = anggota[anggota['original_text'].str.contains(cari, case=False, regex=False)]
-st.caption(f'{ribu(len(anggota))} ulasan cocok · menampilkan maksimal 20 ulasan acak')
-st.dataframe(anggota[['score', 'original_text']].sample(min(20, len(anggota)), random_state=0)
-             .rename(columns={'score': 'Rating', 'original_text': 'Ulasan asli'}),
-             hide_index=True, width='stretch',
-             column_config={'Rating': st.column_config.NumberColumn(width=80, format='%d ★'),
-                            'Ulasan asli': st.column_config.TextColumn(width='large')})
+    n_komponen = int(model['svd'].n_components)
+    n_algo, n_sken = len(evaluasi['algoritma']), len(evaluasi['skenario'])
+    kpi = [
+        ('doc', ribu(len(ulasan)), 'Ulasan setelah preprocessing', f'{ribu(N_VALID)} TERKLASTER'),
+        ('grid', f'{K}', 'Jumlah cluster', model['algoritma'].upper()),
+        ('layers', f'{n_komponen}', 'Komponen LSA', 'TRUNCATED SVD + L2'),
+        ('flask', f'{n_algo} + {n_sken}', 'Algoritma + skenario dievaluasi', 'K-MEANS · WARD · NMF'),
+    ]
+    st.markdown('<div class="kpis">' + ''.join(
+        f'<div class="kpi"><div class="kpi-ico">{IKON[i]}</div><div class="kpi-val">{v}</div>'
+        f'<div class="kpi-lab">{lab}</div><div class="kpi-note">{note}</div></div>' for i, v, lab, note in kpi)
+        + '</div>', unsafe_allow_html=True)
 
 
-# ===========================================================================
-# E. REVIEW PREDICTION LAB
-# ===========================================================================
-section('04. REVIEW PREDICTION LAB', 'Coba Model',
-        'Ulasan baru diproses dengan pipeline preprocessing yang sama, diubah ke TF-IDF dan ruang LSA, lalu '
-        'ditetapkan ke centroid terdekat dari model K-Means yang tersimpan.')
+    # ===========================================================================
+    # C. CLUSTER DISTRIBUTION
+    # ===========================================================================
+    section('02. CLUSTER DISTRIBUTION', 'Distribusi Ulasan per Cluster',
+            'Jumlah dan persentase ulasan pada setiap cluster hasil K-Means, beserta rata-rata rating bintang '
+            '(rating tidak dipakai saat clustering).')
 
-contoh = ['tolong kembalikan robux saya, item avatar yang aku beli dihapus',
-          'game nya seru banget bisa mabar sama teman, apalagi fish it',
-          'sering ngelag padahal wifi lancar', 'banyak bug tolong diperbaiki min']
+    dist = ringkasan[['cluster', 'nama_cluster', 'jumlah', 'rating_rata2', 'persen_rating_1_2']].copy()
+    dist['persen'] = 100 * dist['jumlah'] / dist['jumlah'].sum()
+    dist['label'] = dist['cluster'].astype(str) + ' · ' + dist['nama_cluster']
+    dist['kode'] = 'C' + dist['cluster'].astype(str)
+    dist['teks'] = dist.apply(lambda r: f"{ribu(r.jumlah)}  ({r.persen:.1f}%)", axis=1)
+    urutan = dist.sort_values('jumlah', ascending=False)['label'].tolist()
+    urutan_kode = dist.sort_values('jumlah', ascending=False)['kode'].tolist()
 
-lab_kiri, lab_kanan = st.columns([1, 1.15], gap='large')
-with lab_kiri:
-    def isi_contoh():
-        # Memilih contoh langsung mengisi kotak ulasan (widget ber-key harus diisi lewat session_state)
-        v = st.session_state['contoh']
-        st.session_state['input_ulasan'] = '' if v == '(tulis sendiri)' else v
-
-    st.selectbox('Contoh ulasan', ['(tulis sendiri)'] + contoh, key='contoh', on_change=isi_contoh)
-    teks = st.text_area('Ulasan', height=130, placeholder='Tulis ulasan Roblox di sini…', key='input_ulasan')
-    if st.button('Predict Cluster', type='primary', width='stretch'):
-        st.session_state['hasil_prediksi'] = prediksi(teks, model, pp) if teks.strip() else None
-
-with lab_kanan:
-    h = st.session_state.get('hasil_prediksi')
-    if not h:
-        st.markdown('<div class="placeholder">Hasil prediksi akan tampil di sini.<br>'
-                    'Pilih contoh atau tulis ulasan, lalu klik <b>Predict Cluster</b>.</div>', unsafe_allow_html=True)
-    elif h['cluster'] == -1:
-        st.markdown(f'<div class="result"><div class="result-no">TIDAK DIKENALI</div>'
-                    f'<div class="result-name">Tidak ada kata yang dikenali model</div>'
-                    f'<div class="mini-lab">SETELAH PREPROCESSING</div><div class="mono">{escape(h["bersih"]) or "(kosong)"}</div>'
-                    f'<div class="note" style="margin-top:10px">Coba tulis ulasan yang lebih spesifik.</div></div>',
-                    unsafe_allow_html=True)
-    else:
-        peringatan = '' if pp.cukup_panjang(h['bersih']) else (
-            f'<div class="warn">Hanya {len(h["bersih"].split())} token setelah preprocessing '
-            f'(data latih minimal {pp.min_token}), jadi hasil kurang andal.</div>')
-        chips = ''.join(f'<span class="chip">{escape(w)}</span>' for w in KATA[h['cluster']][:8])
-        st.markdown(f"""
-        <div class="result">
-          <div class="result-no">PREDIKSI · CLUSTER C{h['cluster']}</div>
-          <div class="result-name">{escape(h['nama'])}</div>
-          <div class="mini-lab">SETELAH PREPROCESSING</div><div class="mono">{escape(h['bersih'])}</div>
-          {peringatan}
-          <div class="mini-lab" style="margin-top:14px">KATA KUNCI CLUSTER</div><div class="chips">{chips}</div>
-        </div>""", unsafe_allow_html=True)
-        jarak_df = pd.DataFrame({'label': [f'C{c} · {NAMA[c]}' for c in range(K)], 'jarak': h['jarak'],
-                                 'terpilih': [c == h['cluster'] for c in range(K)]})
-        st.markdown('<div class="mini-lab" style="margin-top:18px">JARAK KE SETIAP CLUSTER</div>', unsafe_allow_html=True)
-        grafik_jarak = alt.Chart(jarak_df).mark_bar(cornerRadiusEnd=4, height=18).encode(
-            y=alt.Y('label:N', sort=alt.EncodingSortField('jarak', order='ascending'), title=None,
-                    axis=alt.Axis(labelLimit=360, labelColor=TEXT, ticks=False, domain=False)),
-            x=alt.X('jarak:Q', title='Jarak ke centroid (makin kecil makin dekat)'),
-            color=alt.condition('datum.terpilih', alt.value(CYAN), alt.value('#2B3E5C')),
-            tooltip=[alt.Tooltip('label:N', title='Cluster'), alt.Tooltip('jarak:Q', title='Jarak', format='.3f')])
-        st.altair_chart(grafik_jarak.properties(height=K * 40 + 10), width='stretch')
-
-st.markdown('<div class="sub-title">Prediksi banyak ulasan (CSV)</div>'
-            '<div class="note">Unggah file CSV dengan satu kolom teks ulasan. Setiap baris diprediksi dengan model '
-            'yang sama, lalu hasilnya bisa diunduh.</div>', unsafe_allow_html=True)
-berkas = st.file_uploader('File CSV', type='csv', label_visibility='collapsed')
-if berkas is not None:
-    df_in = pd.read_csv(berkas)
-    u1, u2 = st.columns([1.4, 1])
-    with u1:
-        kolom = st.selectbox('Kolom teks ulasan', df_in.columns,
-                             index=list(df_in.columns).index('original_text') if 'original_text' in df_in else 0)
-    with u2:
-        st.write('')
-        jalan = st.button('Prediksi semua', type='primary', width='stretch')
-    if jalan:
-        with st.spinner(f'Memproses {len(df_in):,} ulasan…'):
-            hasil = [prediksi(t, model, pp) for t in df_in[kolom].astype(str)]
-        st.session_state['hasil_csv'] = df_in.assign(teks_bersih=[x['bersih'] for x in hasil],
-                                                     cluster=[x['cluster'] for x in hasil],
-                                                     nama_cluster=[x['nama'] for x in hasil])
-        st.session_state['kolom_csv'] = kolom
-    df_out = st.session_state.get('hasil_csv')
-    if df_out is not None and st.session_state.get('kolom_csv') in df_out:
-        hitung = df_out['nama_cluster'].value_counts().rename_axis('nama_cluster').reset_index(name='jumlah')
-        st.altair_chart(alt.Chart(hitung).mark_bar(cornerRadiusEnd=5, height=20, color=BLUE).encode(
-            y=alt.Y('nama_cluster:N', sort='-x', title=None, axis=alt.Axis(labelLimit=380, labelColor=TEXT, ticks=False)),
-            x=alt.X('jumlah:Q', title='Jumlah ulasan'), tooltip=['nama_cluster', 'jumlah'])
-            .properties(height=len(hitung) * 34 + 20), width='stretch')
-        st.dataframe(df_out[[st.session_state['kolom_csv'], 'teks_bersih', 'nama_cluster']], hide_index=True, width='stretch')
-        st.download_button('Download hasil prediksi (CSV)', df_out.to_csv(index=False).encode('utf-8'),
-                           'hasil_prediksi_cluster.csv', 'text/csv')
+    kiri, kanan = st.columns([1.65, 1], gap='large')
+    with kiri:
+        dasar = alt.Chart(dist).encode(
+            y=alt.Y('label:N', sort=urutan, title=None, axis=alt.Axis(labelLimit=420, labelFontSize=13, labelColor=TEXT,
+                                                                      labelPadding=10, ticks=False, domain=False)),
+            x=alt.X('jumlah:Q', title='Jumlah ulasan', axis=alt.Axis(grid=True, tickCount=5, labelExpr=RIBU_LABEL),
+                    scale=alt.Scale(domain=[0, dist['jumlah'].max() * 1.28])))
+        batang = dasar.mark_bar(cornerRadiusEnd=6, height=26).encode(
+            color=alt.Color('cluster:N', scale=alt.Scale(domain=list(range(K)), range=AKSEN_CLUSTER), legend=None),
+            tooltip=[alt.Tooltip('nama_cluster:N', title='Cluster'), alt.Tooltip('jumlah:Q', title='Jumlah', format=','),
+                     alt.Tooltip('persen:Q', title='Persentase (%)', format='.1f'),
+                     alt.Tooltip('rating_rata2:Q', title='Rating rata-rata', format='.2f')])
+        teks = dasar.mark_text(align='left', dx=8, color=TEXT, fontSize=12, font=MONO).encode(text='teks:N')
+        st.altair_chart((batang + teks).properties(height=K * 52 + 20), width='stretch')
+    with kanan:
+        rating = alt.Chart(dist).mark_circle(size=260, opacity=.95, stroke=BG, strokeWidth=2).encode(
+            x=alt.X('rating_rata2:Q', title='Rating rata-rata (1–5)', scale=alt.Scale(domain=[1, 5])),
+            y=alt.Y('kode:N', sort=urutan_kode, title=None,
+                    axis=alt.Axis(labelColor=TEXT, labelFont=MONO, ticks=False, domain=False, labelPadding=8)),
+            color=alt.Color('cluster:N', scale=alt.Scale(domain=list(range(K)), range=AKSEN_CLUSTER), legend=None),
+            tooltip=[alt.Tooltip('nama_cluster:N', title='Cluster'), alt.Tooltip('rating_rata2:Q', title='Rating', format='.2f'),
+                     alt.Tooltip('persen_rating_1_2:Q', title='Rating 1–2 (%)', format='.1f')])
+        garis = alt.Chart(dist.assign(awal=1.0)).mark_rule(color='rgba(154,170,192,.25)', strokeWidth=2).encode(
+            x='awal:Q', x2='rating_rata2:Q', y=alt.Y('kode:N', sort=urutan_kode))
+        nilai = rating.mark_text(dy=-16, color=TEXT, fontSize=11, font=MONO).encode(
+            text=alt.Text('rating_rata2:Q', format='.2f'))
+        st.altair_chart((garis + rating + nilai).properties(height=K * 52 + 20), width='stretch')
+    st.markdown('<div class="note">Kiri: jumlah ulasan dan persentase. Kanan: rata-rata rating bintang tiap cluster (C = nomor cluster). '
+                'Rating berasal dari ulasan asli, bukan input model.</div>', unsafe_allow_html=True)
 
 
-# ===========================================================================
-# F. MODEL EVALUATION CENTER
-# ===========================================================================
-section('05. MODEL EVALUATION CENTER', 'Evaluasi Model',
-        'Semua nilai berasal dari notebook penelitian (file evaluasi di folder data/), tidak dihitung ulang di aplikasi.')
+    # ===========================================================================
+with tab_clusters:
+    # D. CLUSTER INTELLIGENCE
+    # ===========================================================================
+    section('03. CLUSTER INTELLIGENCE', 'Eksplorasi Enam Cluster',
+            'Kata kunci = rata-rata bobot TF-IDF tertinggi di cluster. Contoh ulasan = ulasan asli yang paling dekat '
+            'ke pusat (centroid) cluster. Interpretasi disusun dari kata kunci dan contoh ulasan.')
 
-st.markdown(f"""
-<div class="mgrid">
- <div class="mcard"><b>Silhouette</b> <span class="dir">↑ TINGGI</span><p>Seberapa jelas ulasan terpisah dari cluster lain (cosine).</p></div>
- <div class="mcard"><b>Davies-Bouldin</b> <span class="dir">↓ RENDAH</span><p>Rasio sebaran di dalam cluster terhadap jarak antar cluster.</p></div>
- <div class="mcard"><b>Calinski-Harabasz</b> <span class="dir">↑ TINGGI</span><p>Rasio variasi antar cluster terhadap variasi di dalam cluster.</p></div>
- <div class="mcard"><b>Coherence NPMI</b> <span class="dir">↑ TINGGI</span><p>Apakah kata kunci cluster memang sering muncul bersama dalam satu ulasan.</p></div>
- <div class="mcard"><b>Stabilitas ARI</b> <span class="dir">→ MENDEKATI 1</span><p>Konsistensi hasil K-Means antar 5 seed berbeda.</p></div>
-</div>
-<div class="note">Pada teks ulasan yang pendek, silhouette umumnya kecil. Karena itu keputusan tidak bergantung pada satu metrik saja.</div>
-""", unsafe_allow_html=True)
+    kartu = []
+    for _, r in dist.sort_values('cluster').iterrows():
+        c = int(r.cluster)
+        acc = AKSEN_CLUSTER[c % len(AKSEN_CLUSTER)]
+        chips = ''.join(f'<span class="chip">{escape(w)}</span>' for w in KATA[c][:8])
+        quotes = ''.join(f'<div class="quote">“{escape(str(ulasan.at[i, "original_text"])[:180])}'
+                         f'{"…" if len(str(ulasan.at[i, "original_text"])) > 180 else ""}”</div>' for i in WAKIL[c])
+        interp = escape(INTERPRETASI.get(r.nama_cluster, 'Interpretasi belum ditulis untuk nama cluster ini.'))
+        kartu.append(f"""
+        <div class="ccard" style="--acc:{acc}">
+          <div class="ccard-head"><span class="cno">C{c}</span><div class="cname">{escape(r.nama_cluster)}</div></div>
+          <div class="cstats">
+            <div class="cstat"><b>{ribu(r.jumlah)}</b><span>ulasan</span></div>
+            <div class="cstat"><b>{r.persen:.1f}%</b><span>dari total</span></div>
+            <div class="cstat"><b>{r.rating_rata2:.2f}</b><span>rating rata-rata</span></div>
+            <div class="cstat"><b>{r.persen_rating_1_2:.0f}%</b><span>rating 1–2</span></div>
+          </div>
+          <div class="cinterp">{interp}</div>
+          <div class="mini-lab">KATA KUNCI DOMINAN</div><div class="chips">{chips}</div>
+          <div class="mini-lab">CONTOH ULASAN</div>{quotes}
+        </div>""")
+    st.markdown('<div class="cgrid">' + ''.join(kartu) + '</div>', unsafe_allow_html=True)
 
-# --- F1. Pemilihan k
-st.markdown('<div class="sub-title">Pemilihan jumlah cluster (k)</div>'
-            f'<div class="note">K-Means dicoba untuk k = 2–12. Dipilih k terkecil ≥ 3 dengan cluster terbesar ≤ 40% '
-            f'dokumen, yaitu <b style="color:{CYAN}">k = {K}</b> (garis putus-putus).</div>', unsafe_allow_html=True)
-ek = evaluasi['k'].reset_index()
-metrik_k = ['Silhouette', 'Davies-Bouldin', 'Calinski-Harabasz', 'Coherence NPMI', 'Stabilitas (ARI)', 'Cluster terbesar (%)']
-panjang = ek.melt(id_vars='k', value_vars=[m for m in metrik_k if m in ek], var_name='Metrik', value_name='Nilai')
-dasar_k = alt.Chart(panjang)
-garis_k = dasar_k.mark_line(color=BLUE, strokeWidth=2.5, point=alt.OverlayMarkDef(color=CYAN, size=40)).encode(
-    x=alt.X('k:O', title='k', axis=alt.Axis(labelAngle=0)), y=alt.Y('Nilai:Q', title=None, scale=alt.Scale(zero=False)),
-    tooltip=['Metrik', 'k', alt.Tooltip('Nilai:Q', format='.3f')])
-aturan = dasar_k.transform_filter(f'datum.k == {K}').mark_rule(color=GREEN, strokeDash=[5, 4], strokeWidth=1.5).encode(x='k:O')
-grafik_k = alt.layer(garis_k, aturan).properties(width=300, height=170).facet(
-    facet=alt.Facet('Metrik:N', sort=metrik_k, title=None), columns=3).resolve_scale(y='independent')
-st.altair_chart(grafik_k, width='content')
-with st.expander('Tabel lengkap pemilihan k'):
-    st.dataframe(evaluasi['k'].round(3), width='stretch')
-
-
-def grafik_perbandingan(df, judul_sumbu, sorot):
-    """Small multiples batang horizontal: satu panel per metrik (skala tiap metrik berbeda)."""
-    metrik = [m for m in ['Silhouette', 'Davies-Bouldin', 'Calinski-Harabasz', 'Coherence NPMI',
-                          'Stabilitas (ARI)', 'Cluster terbesar (%)'] if m in df.columns]
-    d = df[metrik].reset_index().rename(columns={df.index.name or 'index': judul_sumbu})
-    d = d.melt(id_vars=judul_sumbu, var_name='Metrik', value_name='Nilai')
-    d['dipilih'] = d[judul_sumbu] == sorot
-    dasar = alt.Chart(d).encode(
-        y=alt.Y(f'{judul_sumbu}:N', title=None, sort=list(df.index), axis=alt.Axis(labelLimit=200, labelColor=TEXT, ticks=False)),
-        x=alt.X('Nilai:Q', title=None))
-    batang = dasar.mark_bar(cornerRadiusEnd=4, height=14).encode(
-        color=alt.condition('datum.dipilih', alt.value(CYAN), alt.value('#2F5D9A')),
-        tooltip=[judul_sumbu, 'Metrik', alt.Tooltip('Nilai:Q', format='.3f')])
-    label = dasar.mark_text(align='left', dx=4, color=MUTED, fontSize=10, font=MONO).encode(
-        text=alt.Text('Nilai:Q', format='.3f'))
-    return (batang + label).properties(width=270, height=len(df) * 26 + 10).facet(
-        facet=alt.Facet('Metrik:N', sort=metrik, title=None), columns=3).resolve_scale(x='independent')
+    # Penjelajah ulasan per cluster (fitur "Jelajahi cluster" versi lama)
+    st.markdown('<div class="sub-title">Jelajahi ulasan</div>'
+                '<div class="note">Pilih cluster dan cari kata untuk melihat ulasan asli di dalamnya.</div>',
+                unsafe_allow_html=True)
+    j1, j2 = st.columns([1, 1.3])
+    with j1:
+        c_pilih = st.selectbox('Cluster', list(NAMA), format_func=lambda c: f'C{c} · {NAMA[c]}', key='jelajah_cluster')
+    with j2:
+        cari = st.text_input('Cari kata (opsional)', placeholder='mis. robux, fish it, login', key='jelajah_cari')
+    anggota = ulasan[ulasan['cluster'] == c_pilih]
+    if cari:
+        anggota = anggota[anggota['original_text'].str.contains(cari, case=False, regex=False)]
+    st.caption(f'{ribu(len(anggota))} ulasan cocok · menampilkan maksimal 20 ulasan acak')
+    st.dataframe(anggota[['score', 'original_text']].sample(min(20, len(anggota)), random_state=0)
+                 .rename(columns={'score': 'Rating', 'original_text': 'Ulasan asli'}),
+                 hide_index=True, width='stretch',
+                 column_config={'Rating': st.column_config.NumberColumn(width=80, format='%d ★'),
+                                'Ulasan asli': st.column_config.TextColumn(width='large')})
 
 
-# --- F2. Perbandingan algoritma
-st.markdown('<div class="sub-title">Perbandingan algoritma</div>'
-            f'<div class="note">Ketiga algoritma memakai k = {K}. Silhouette, Davies-Bouldin, dan Calinski-Harabasz dihitung '
-            'di ruang LSA yang dioptimasi K-Means, sehingga cenderung menguntungkan K-Means. Coherence NPMI dan ukuran '
-            'cluster terbesar lebih adil untuk membandingkan. Batang cyan = algoritma terpilih.</div>', unsafe_allow_html=True)
-st.altair_chart(grafik_perbandingan(evaluasi['algoritma'], 'Algoritma', model['algoritma']), width='content')
+    # ===========================================================================
+with tab_prediction:
+    # E. REVIEW PREDICTION LAB
+    # ===========================================================================
+    section('04. REVIEW PREDICTION LAB', 'Coba Model',
+            'Ulasan baru diproses dengan pipeline preprocessing yang sama, diubah ke TF-IDF dan ruang LSA, lalu '
+            'ditetapkan ke centroid terdekat dari model K-Means yang tersimpan.')
 
-# --- F3. Perbandingan skenario
-st.markdown('<div class="sub-title">Perbandingan skenario preprocessing & representasi</div>'
-            f'<div class="note">K-Means k = {K} pada setiap representasi. Nilai antar skenario hanya indikasi, karena ruang '
-            'fitur dan kosakatanya berbeda. Batang cyan = representasi utama (TF-IDF unigram + bigram).</div>',
-            unsafe_allow_html=True)
-st.altair_chart(grafik_perbandingan(evaluasi['skenario'], 'Skenario', 'tfidf_unigram_bigram'), width='content')
-with st.expander('Tabel perbandingan algoritma & skenario'):
-    st.dataframe(evaluasi['algoritma'].round(3), width='stretch')
-    st.dataframe(evaluasi['skenario'].round(3), width='stretch')
+    contoh = ['tolong kembalikan robux saya, item avatar yang aku beli dihapus',
+              'game nya seru banget bisa mabar sama teman, apalagi fish it',
+              'sering ngelag padahal wifi lancar', 'banyak bug tolong diperbaiki min']
 
-# --- F4. Cluster vs Aspect
-st.markdown('<div class="sub-title">Analisis tambahan: cluster vs Aspect bawaan dataset</div>'
-            '<div class="note">Persentase ulasan di tiap cluster yang memiliki Aspect tersebut (satu ulasan bisa punya '
-            'lebih dari satu Aspect). Aspect tidak dipakai saat clustering; hanya pembanding setelahnya.</div>',
-            unsafe_allow_html=True)
-asp = evaluasi['aspect'].reset_index().melt(id_vars=evaluasi['aspect'].index.name or 'index',
-                                             var_name='Aspect', value_name='Persen')
-asp = asp.rename(columns={evaluasi['aspect'].index.name or 'index': 'Cluster'})
-panas = alt.Chart(asp).encode(
-    x=alt.X('Aspect:N', title=None, axis=alt.Axis(labelAngle=0, labelColor=TEXT, orient='top', ticks=False, domain=False)),
-    y=alt.Y('Cluster:N', title=None, axis=alt.Axis(labelLimit=360, labelColor=TEXT, ticks=False, domain=False)))
-kotak = panas.mark_rect(cornerRadius=4, stroke=BG, strokeWidth=3).encode(
-    color=alt.Color('Persen:Q', scale=alt.Scale(range=['#0F1C33', '#0E4A8A', BLUE, CYAN]), legend=None),
-    tooltip=['Cluster', 'Aspect', alt.Tooltip('Persen:Q', format='.1f')])
-angka = panas.mark_text(font=MONO, fontSize=12).encode(
-    text=alt.Text('Persen:Q', format='.1f'),
-    color=alt.condition('datum.Persen > 60', alt.value(BG), alt.value(TEXT)))
-st.altair_chart((kotak + angka).properties(height=len(evaluasi['aspect']) * 44 + 30), width='stretch')
+    lab_kiri, lab_kanan = st.columns([1, 1.15], gap='large')
+    with lab_kiri:
+        def isi_contoh():
+            # Memilih contoh langsung mengisi kotak ulasan (widget ber-key harus diisi lewat session_state)
+            v = st.session_state['contoh']
+            st.session_state['input_ulasan'] = '' if v == '(tulis sendiri)' else v
+
+        st.selectbox('Contoh ulasan', ['(tulis sendiri)'] + contoh, key='contoh', on_change=isi_contoh)
+        teks = st.text_area('Ulasan', height=130, placeholder='Tulis ulasan Roblox di sini…', key='input_ulasan')
+        if st.button('Predict Cluster', type='primary', width='stretch'):
+            st.session_state['hasil_prediksi'] = prediksi(teks, model, pp) if teks.strip() else None
+
+    with lab_kanan:
+        h = st.session_state.get('hasil_prediksi')
+        if not h:
+            st.markdown('<div class="placeholder">Hasil prediksi akan tampil di sini.<br>'
+                        'Pilih contoh atau tulis ulasan, lalu klik <b>Predict Cluster</b>.</div>', unsafe_allow_html=True)
+        elif h['cluster'] == -1:
+            st.markdown(f'<div class="result"><div class="result-no">TIDAK DIKENALI</div>'
+                        f'<div class="result-name">Tidak ada kata yang dikenali model</div>'
+                        f'<div class="mini-lab">SETELAH PREPROCESSING</div><div class="mono">{escape(h["bersih"]) or "(kosong)"}</div>'
+                        f'<div class="note" style="margin-top:10px">Coba tulis ulasan yang lebih spesifik.</div></div>',
+                        unsafe_allow_html=True)
+        else:
+            peringatan = '' if pp.cukup_panjang(h['bersih']) else (
+                f'<div class="warn">Hanya {len(h["bersih"].split())} token setelah preprocessing '
+                f'(data latih minimal {pp.min_token}), jadi hasil kurang andal.</div>')
+            chips = ''.join(f'<span class="chip">{escape(w)}</span>' for w in KATA[h['cluster']][:8])
+            st.markdown(f"""
+            <div class="result">
+              <div class="result-no">PREDIKSI · CLUSTER C{h['cluster']}</div>
+              <div class="result-name">{escape(h['nama'])}</div>
+              <div class="mini-lab">SETELAH PREPROCESSING</div><div class="mono">{escape(h['bersih'])}</div>
+              {peringatan}
+              <div class="mini-lab" style="margin-top:14px">KATA KUNCI CLUSTER</div><div class="chips">{chips}</div>
+            </div>""", unsafe_allow_html=True)
+            jarak_df = pd.DataFrame({'label': [f'C{c} · {NAMA[c]}' for c in range(K)], 'jarak': h['jarak'],
+                                     'terpilih': [c == h['cluster'] for c in range(K)]})
+            st.markdown('<div class="mini-lab" style="margin-top:18px">JARAK KE SETIAP CLUSTER</div>', unsafe_allow_html=True)
+            grafik_jarak = alt.Chart(jarak_df).mark_bar(cornerRadiusEnd=4, height=18).encode(
+                y=alt.Y('label:N', sort=alt.EncodingSortField('jarak', order='ascending'), title=None,
+                        axis=alt.Axis(labelLimit=360, labelColor=TEXT, ticks=False, domain=False)),
+                x=alt.X('jarak:Q', title='Jarak ke centroid (makin kecil makin dekat)'),
+                color=alt.condition('datum.terpilih', alt.value(CYAN), alt.value('#2B3E5C')),
+                tooltip=[alt.Tooltip('label:N', title='Cluster'), alt.Tooltip('jarak:Q', title='Jarak', format='.3f')])
+            st.altair_chart(grafik_jarak.properties(height=K * 40 + 10), width='stretch')
+
+    st.markdown('<div class="sub-title">Prediksi banyak ulasan (CSV)</div>'
+                '<div class="note">Unggah file CSV dengan satu kolom teks ulasan. Setiap baris diprediksi dengan model '
+                'yang sama, lalu hasilnya bisa diunduh.</div>', unsafe_allow_html=True)
+    berkas = st.file_uploader('File CSV', type='csv', label_visibility='collapsed')
+    if berkas is not None:
+        df_in = pd.read_csv(berkas)
+        u1, u2 = st.columns([1.4, 1])
+        with u1:
+            kolom = st.selectbox('Kolom teks ulasan', df_in.columns,
+                                 index=list(df_in.columns).index('original_text') if 'original_text' in df_in else 0)
+        with u2:
+            st.write('')
+            jalan = st.button('Prediksi semua', type='primary', width='stretch')
+        if jalan:
+            with st.spinner(f'Memproses {len(df_in):,} ulasan…'):
+                hasil = [prediksi(t, model, pp) for t in df_in[kolom].astype(str)]
+            st.session_state['hasil_csv'] = df_in.assign(teks_bersih=[x['bersih'] for x in hasil],
+                                                         cluster=[x['cluster'] for x in hasil],
+                                                         nama_cluster=[x['nama'] for x in hasil])
+            st.session_state['kolom_csv'] = kolom
+        df_out = st.session_state.get('hasil_csv')
+        if df_out is not None and st.session_state.get('kolom_csv') in df_out:
+            hitung = df_out['nama_cluster'].value_counts().rename_axis('nama_cluster').reset_index(name='jumlah')
+            st.altair_chart(alt.Chart(hitung).mark_bar(cornerRadiusEnd=5, height=20, color=BLUE).encode(
+                y=alt.Y('nama_cluster:N', sort='-x', title=None, axis=alt.Axis(labelLimit=380, labelColor=TEXT, ticks=False)),
+                x=alt.X('jumlah:Q', title='Jumlah ulasan'), tooltip=['nama_cluster', 'jumlah'])
+                .properties(height=len(hitung) * 34 + 20), width='stretch')
+            st.dataframe(df_out[[st.session_state['kolom_csv'], 'teks_bersih', 'nama_cluster']], hide_index=True, width='stretch')
+            st.download_button('Download hasil prediksi (CSV)', df_out.to_csv(index=False).encode('utf-8'),
+                               'hasil_prediksi_cluster.csv', 'text/csv')
 
 
-# ===========================================================================
-# G. FOOTER
-# ===========================================================================
-st.markdown(f"""
-<div class="footer">
-  <div><b>Final Project — Text Mining</b><br>Program Studi Sains Data, Departemen Statistika, ITS<br>Kelompok 9</div>
-  <div style="text-align:right">Dataset: <a href="https://zenodo.org/records/17982361" target="_blank">Roblox App Reviews
-  for Aspect-Based Sentiment Analysis (Zenodo)</a><br>Lisensi data: CC BY 4.0 ·
-  Model: TF-IDF + LSA ({n_komponen}) + {escape(model['algoritma'])} (k = {K})</div>
-</div>
-""", unsafe_allow_html=True)
+    # ===========================================================================
+with tab_evaluation:
+    # F. MODEL EVALUATION CENTER
+    # ===========================================================================
+    section('05. MODEL EVALUATION CENTER', 'Evaluasi Model',
+            'Semua nilai berasal dari notebook penelitian (file evaluasi di folder data/), tidak dihitung ulang di aplikasi.')
+
+    st.markdown(f"""
+    <div class="mgrid">
+     <div class="mcard"><b>Silhouette</b> <span class="dir">↑ TINGGI</span><p>Seberapa jelas ulasan terpisah dari cluster lain (cosine).</p></div>
+     <div class="mcard"><b>Davies-Bouldin</b> <span class="dir">↓ RENDAH</span><p>Rasio sebaran di dalam cluster terhadap jarak antar cluster.</p></div>
+     <div class="mcard"><b>Calinski-Harabasz</b> <span class="dir">↑ TINGGI</span><p>Rasio variasi antar cluster terhadap variasi di dalam cluster.</p></div>
+     <div class="mcard"><b>Coherence NPMI</b> <span class="dir">↑ TINGGI</span><p>Apakah kata kunci cluster memang sering muncul bersama dalam satu ulasan.</p></div>
+     <div class="mcard"><b>Stabilitas ARI</b> <span class="dir">→ MENDEKATI 1</span><p>Konsistensi hasil K-Means antar 5 seed berbeda.</p></div>
+    </div>
+    <div class="note">Pada teks ulasan yang pendek, silhouette umumnya kecil. Karena itu keputusan tidak bergantung pada satu metrik saja.</div>
+    """, unsafe_allow_html=True)
+
+    # --- F1. Pemilihan k
+    st.markdown('<div class="sub-title">Pemilihan jumlah cluster (k)</div>'
+                f'<div class="note">K-Means dicoba untuk k = 2–12. Dipilih k terkecil ≥ 3 dengan cluster terbesar ≤ 40% '
+                f'dokumen, yaitu <b style="color:{CYAN}">k = {K}</b> (garis putus-putus).</div>', unsafe_allow_html=True)
+    ek = evaluasi['k'].reset_index()
+    metrik_k = ['Silhouette', 'Davies-Bouldin', 'Calinski-Harabasz', 'Coherence NPMI', 'Stabilitas (ARI)', 'Cluster terbesar (%)']
+    panjang = ek.melt(id_vars='k', value_vars=[m for m in metrik_k if m in ek], var_name='Metrik', value_name='Nilai')
+    dasar_k = alt.Chart(panjang)
+    garis_k = dasar_k.mark_line(color=BLUE, strokeWidth=2.5, point=alt.OverlayMarkDef(color=CYAN, size=40)).encode(
+        x=alt.X('k:O', title='k', axis=alt.Axis(labelAngle=0)), y=alt.Y('Nilai:Q', title=None, scale=alt.Scale(zero=False)),
+        tooltip=['Metrik', 'k', alt.Tooltip('Nilai:Q', format='.3f')])
+    aturan = dasar_k.transform_filter(f'datum.k == {K}').mark_rule(color=GREEN, strokeDash=[5, 4], strokeWidth=1.5).encode(x='k:O')
+    grafik_k = alt.layer(garis_k, aturan).properties(width=300, height=170).facet(
+        facet=alt.Facet('Metrik:N', sort=metrik_k, title=None), columns=3).resolve_scale(y='independent')
+    st.altair_chart(grafik_k, width='content')
+    with st.expander('Tabel lengkap pemilihan k'):
+        st.dataframe(evaluasi['k'].round(3), width='stretch')
+
+
+    def grafik_perbandingan(df, judul_sumbu, sorot):
+        """Small multiples batang horizontal: satu panel per metrik (skala tiap metrik berbeda)."""
+        metrik = [m for m in ['Silhouette', 'Davies-Bouldin', 'Calinski-Harabasz', 'Coherence NPMI',
+                              'Stabilitas (ARI)', 'Cluster terbesar (%)'] if m in df.columns]
+        d = df[metrik].reset_index().rename(columns={df.index.name or 'index': judul_sumbu})
+        d = d.melt(id_vars=judul_sumbu, var_name='Metrik', value_name='Nilai')
+        d['dipilih'] = d[judul_sumbu] == sorot
+        dasar = alt.Chart(d).encode(
+            y=alt.Y(f'{judul_sumbu}:N', title=None, sort=list(df.index), axis=alt.Axis(labelLimit=200, labelColor=TEXT, ticks=False)),
+            x=alt.X('Nilai:Q', title=None))
+        batang = dasar.mark_bar(cornerRadiusEnd=4, height=14).encode(
+            color=alt.condition('datum.dipilih', alt.value(CYAN), alt.value('#2F5D9A')),
+            tooltip=[judul_sumbu, 'Metrik', alt.Tooltip('Nilai:Q', format='.3f')])
+        label = dasar.mark_text(align='left', dx=4, color=MUTED, fontSize=10, font=MONO).encode(
+            text=alt.Text('Nilai:Q', format='.3f'))
+        return (batang + label).properties(width=270, height=len(df) * 26 + 10).facet(
+            facet=alt.Facet('Metrik:N', sort=metrik, title=None), columns=3).resolve_scale(x='independent')
+
+
+    # --- F2. Perbandingan algoritma
+    st.markdown('<div class="sub-title">Perbandingan algoritma</div>'
+                f'<div class="note">Ketiga algoritma memakai k = {K}. Silhouette, Davies-Bouldin, dan Calinski-Harabasz dihitung '
+                'di ruang LSA yang dioptimasi K-Means, sehingga cenderung menguntungkan K-Means. Coherence NPMI dan ukuran '
+                'cluster terbesar lebih adil untuk membandingkan. Batang cyan = algoritma terpilih.</div>', unsafe_allow_html=True)
+    st.altair_chart(grafik_perbandingan(evaluasi['algoritma'], 'Algoritma', model['algoritma']), width='content')
+
+    # --- F3. Perbandingan skenario
+    st.markdown('<div class="sub-title">Perbandingan skenario preprocessing & representasi</div>'
+                f'<div class="note">K-Means k = {K} pada setiap representasi. Nilai antar skenario hanya indikasi, karena ruang '
+                'fitur dan kosakatanya berbeda. Batang cyan = representasi utama (TF-IDF unigram + bigram).</div>',
+                unsafe_allow_html=True)
+    st.altair_chart(grafik_perbandingan(evaluasi['skenario'], 'Skenario', 'tfidf_unigram_bigram'), width='content')
+    with st.expander('Tabel perbandingan algoritma & skenario'):
+        st.dataframe(evaluasi['algoritma'].round(3), width='stretch')
+        st.dataframe(evaluasi['skenario'].round(3), width='stretch')
+
+    # --- F4. Cluster vs Aspect
+    st.markdown('<div class="sub-title">Analisis tambahan: cluster vs Aspect bawaan dataset</div>'
+                '<div class="note">Persentase ulasan di tiap cluster yang memiliki Aspect tersebut (satu ulasan bisa punya '
+                'lebih dari satu Aspect). Aspect tidak dipakai saat clustering; hanya pembanding setelahnya.</div>',
+                unsafe_allow_html=True)
+    asp = evaluasi['aspect'].reset_index().melt(id_vars=evaluasi['aspect'].index.name or 'index',
+                                                 var_name='Aspect', value_name='Persen')
+    asp = asp.rename(columns={evaluasi['aspect'].index.name or 'index': 'Cluster'})
+    panas = alt.Chart(asp).encode(
+        x=alt.X('Aspect:N', title=None, axis=alt.Axis(labelAngle=0, labelColor=TEXT, orient='top', ticks=False, domain=False)),
+        y=alt.Y('Cluster:N', title=None, axis=alt.Axis(labelLimit=360, labelColor=TEXT, ticks=False, domain=False)))
+    kotak = panas.mark_rect(cornerRadius=4, stroke=BG, strokeWidth=3).encode(
+        color=alt.Color('Persen:Q', scale=alt.Scale(range=['#0F1C33', '#0E4A8A', BLUE, CYAN]), legend=None),
+        tooltip=['Cluster', 'Aspect', alt.Tooltip('Persen:Q', format='.1f')])
+    angka = panas.mark_text(font=MONO, fontSize=12).encode(
+        text=alt.Text('Persen:Q', format='.1f'),
+        color=alt.condition('datum.Persen > 60', alt.value(BG), alt.value(TEXT)))
+    st.altair_chart((kotak + angka).properties(height=len(evaluasi['aspect']) * 44 + 30), width='stretch')
+
+
+    # ===========================================================================
+    # G. FOOTER
+    # ===========================================================================
+    st.markdown(f"""
+    <div class="footer">
+      <div><b>Final Project — Text Mining</b><br>Program Studi Sains Data, Departemen Statistika, ITS<br>Kelompok 9</div>
+      <div style="text-align:right">Dataset: <a href="https://zenodo.org/records/17982361" target="_blank">Roblox App Reviews
+      for Aspect-Based Sentiment Analysis (Zenodo)</a><br>Lisensi data: CC BY 4.0 ·
+      Model: TF-IDF + LSA ({n_komponen}) + {escape(model['algoritma'])} (k = {K})</div>
+    </div>
+    """, unsafe_allow_html=True)
