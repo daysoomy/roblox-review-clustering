@@ -1,7 +1,7 @@
 """ROBLOX REVIEW INTELLIGENCE — dashboard Streamlit Final Project Text Mining (Kelompok 9).
 
-Tema: "blocky world" terang (krem, hijau rumput, cokelat tanah, biru langit) dengan font pixel.
-Semua gambar pixel-art dibuat dengan kode (SVG) di file ini — bukan aset game mana pun.
+Tema: UI game "simulator" — panel cyan bergaris tepi navy tebal, header pink, tombol hijau/oranye
+yang timbul, teks putih bergaris tepi, dan bar progres. Semua ikon digambar dengan SVG di file ini.
 
 Navigasi (tab): 01 Overview · 02 Cluster Insights · 03 Prediction Lab · 04 Evaluation.
 
@@ -29,12 +29,10 @@ ASSET_DIR = BASE / 'assets'
 # ===========================================================================
 # FONT — ganti font cukup di sini (nama harus persis seperti di fonts.google.com)
 # ===========================================================================
-FONT_JUDUL = 'Pixelify Sans'    # judul, nama cluster, angka besar (font pixel)
-FONT_TEKS = 'Inter'             # teks biasa, label widget
-FONT_MONO = 'Space Mono'        # label kecil berhuruf kapital
-# Ketebalan yang diminta dari Google Fonts. Jika sebuah font hanya punya satu ketebalan
-# (mis. 'Press Start 2P' hanya 400), ubah menjadi '400' agar font tetap termuat.
-BOBOT = {FONT_JUDUL: '500;600;700', FONT_TEKS: '400;500;600;700', FONT_MONO: '400;700'}
+FONT_JUDUL = 'Luckiest Guy'     # judul besar bergaya kartun
+FONT_TEKS = 'Fredoka'           # teks, tombol, angka (bulat & tebal seperti UI game)
+# Ketebalan yang diminta dari Google Fonts. 'Luckiest Guy' hanya punya ketebalan 400.
+BOBOT = {FONT_JUDUL: '400', FONT_TEKS: '400;500;600;700'}
 
 
 def url_google_font(nama, bobot):
@@ -42,22 +40,24 @@ def url_google_font(nama, bobot):
 
 
 IMPORT_FONT = '\n'.join(f"@import url('{url_google_font(f, BOBOT[f])}');" for f in dict.fromkeys(BOBOT))
-CSS_JUDUL = f"'{FONT_JUDUL}', 'Inter', sans-serif"
+CSS_JUDUL = f"'{FONT_JUDUL}', '{FONT_TEKS}', sans-serif"
 CSS_TEKS = f"'{FONT_TEKS}', 'Segoe UI', Helvetica, Arial, sans-serif"
-CSS_MONO = f"'{FONT_MONO}', Consolas, Menlo, monospace"
 
 # ===========================================================================
-# WARNA — palet "blocky world"
+# WARNA — palet UI game simulator
 # ===========================================================================
-HIJAU, HIJAU_TUA, COKELAT = '#6BAF5D', '#3E7B39', '#B57A4E'
-KREM, KREM_TUA, LANGIT, PUTIH = '#F5E6D3', '#EADBC6', '#A7D8FF', '#FFFCF7'
-TEKS, TEKS_2, GARIS = '#2B2620', '#6E6458', 'rgba(120, 90, 60, 0.16)'
-LATAR = '#F7F1E8'
-AKSEN_CLUSTER = ['#6BAF5D', '#B57A4E', '#4A90C8', '#E0A33A', '#3E7B39', '#3A9E8F']
-MONO = CSS_MONO.replace("'", '')   # untuk grafik Altair
+NAVY = '#1B2A4A'          # garis tepi tebal & bayangan
+CYAN, CYAN_TUA = '#3CC8F0', '#1FA6D6'
+PANEL_DALAM = '#E8F7FF'   # isi panel (kartu putih kebiruan)
+PINK, PINK_TUA = '#F2507B', '#C9305C'
+HIJAU, HIJAU_TUA = '#5BD13A', '#3A9C22'
+ORANYE, ORANYE_TUA = '#FFA41B', '#D9800A'
+KUNING, UNGU, MERAH, BIRU = '#FFD23F', '#B455F5', '#F2455A', '#2F9BFF'
+TEKS = '#1B2A4A'
+AKSEN_CLUSTER = ['#4CD964', '#FFB020', '#FF5C8A', '#3DA5FF', '#B455F5', '#FF7A3D']
 RIBU_LABEL = "replace(format(datum.value, ','), /,/g, '.')"   # 1,000 -> 1.000
 
-st.set_page_config(page_title='Roblox Review Intelligence', page_icon='🧱', layout='wide',
+st.set_page_config(page_title='Roblox Review Intelligence', page_icon='🎮', layout='wide',
                    initial_sidebar_state='collapsed')
 
 
@@ -136,6 +136,7 @@ KATA = kata_kunci_cluster(model, ulasan['text_with_stemming'], LABELS)
 WAKIL = ulasan_wakil(model, ulasan['text_with_stemming'], LABELS, ulasan['n_token'].to_numpy())
 N_VALID = int((LABELS >= 0).sum())
 n_komponen = int(model['svd'].n_components)
+n_fitur = len(model['vectorizer'].vocabulary_)
 n_algo, n_sken = len(evaluasi['algoritma']), len(evaluasi['skenario'])
 
 # Interpretasi singkat: disusun dari kata kunci, ulasan wakil, dan cek klaim di notebook (6.5 & 6.8).
@@ -158,164 +159,66 @@ INTERPRETASI = {
         'Cluster campuran dengan topik beragam: akun, login, update, serta komentar umum lain. '
         'Batas topiknya paling kabur.',
 }
-# Ikon pixel & tema pemandangan untuk kartu tiap cluster (dekorasi saja)
-GAYA_CLUSTER = {
-    'Item hilang & Robux tidak dikembalikan': ('koin', 'senja'),
-    'Bug & permintaan perbaikan': ('kumbang', 'hijau'),
-    'Lag & performa': ('petir', 'salju'),
-    'Pujian: seru & mabar': ('bintang', 'sakura'),
-    'Pujian: bagus & banyak map': ('hati', 'danau'),
-    'Campuran: akun, login, update & lainnya': ('chat', 'gugur'),
+IKON_NAMA = {
+    'Item hilang & Robux tidak dikembalikan': 'koin', 'Bug & permintaan perbaikan': 'kumbang',
+    'Lag & performa': 'petir', 'Pujian: seru & mabar': 'bintang',
+    'Pujian: bagus & banyak map': 'hati', 'Campuran: akun, login, update & lainnya': 'chat',
 }
 
 
 # ===========================================================================
-# 2. PIXEL-ART (SVG dibuat dari kode)
+# 2. IKON SVG (gaya kartun: warna cerah + garis tepi navy)
 # ===========================================================================
-TEMA_PIXEL = {
-    'hijau':  dict(langit=('#9FD3FF', '#E9F6FF'), rumput=('#6BAF5D', '#86C46F'), tanah=('#B57A4E', '#946039'),
-                   daun=('#4E9A45', '#6BAF5D'), batang='#7A4E2D', gunung='#9DB8C9', salju='#FFFFFF', air='#6EC3F2'),
-    'salju':  dict(langit=('#B9DDF7', '#F2F8FD'), rumput=('#F4F8FB', '#DDE8F0'), tanah=('#8E7C6B', '#6F604F'),
-                   daun=('#2F6B3A', '#3F8048'), batang='#5C3E26', gunung='#A9BDCC', salju='#FFFFFF', air='#8FD0F2'),
-    'sakura': dict(langit=('#A9D8FF', '#F3FAFF'), rumput=('#7CBF63', '#95CF78'), tanah=('#B57A4E', '#946039'),
-                   daun=('#F2A7C3', '#F7C6D8'), batang='#7A4E2D', gunung='#B5C7D6', salju='#FFFFFF', air='#7CCBF0'),
-    'senja':  dict(langit=('#FFC98F', '#FFF0DC'), rumput=('#7FB069', '#98C47E'), tanah=('#B57A4E', '#8F5B36'),
-                   daun=('#4E9A45', '#6BAF5D'), batang='#6E4527', gunung='#C79A86', salju='#FFF4E8', air='#79BEE8'),
-    'danau':  dict(langit=('#9FD3FF', '#EEF8FF'), rumput=('#6BAF5D', '#86C46F'), tanah=('#B57A4E', '#946039'),
-                   daun=('#3E7B39', '#5A9E4C'), batang='#7A4E2D', gunung='#93AFC2', salju='#FFFFFF', air='#5DB7EE'),
-    'gugur':  dict(langit=('#B4DBF5', '#F4F9FD'), rumput=('#9DBF5A', '#B4CD6B'), tanah=('#B57A4E', '#946039'),
-                   daun=('#E0A33A', '#D9772E'), batang='#6E4527', gunung='#A9B9C4', salju='#FFFFFF', air='#7CC2EC'),
+S = f'stroke="{NAVY}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"'
+IKON = {
+    'koin': f'<circle cx="12" cy="12" r="9.5" fill="{KUNING}" {S}/><circle cx="12" cy="12" r="6" fill="#FFE27A" {S}/>'
+            f'<path d="M12 8.5v7" {S}/>',
+    'kumbang': f'<ellipse cx="12" cy="14" rx="6" ry="7" fill="{HIJAU}" {S}/><circle cx="12" cy="6.5" r="3" fill="{HIJAU_TUA}" {S}/>'
+               f'<path d="M12 8v13M6 11 3 9M6 15H2.5M6.5 19 4 21.5M18 11l3-2M18 15h3.5M17.5 19l2.5 2.5" {S}/>',
+    'petir': f'<path d="M13.5 2 4.5 13.5h6L9 22l10-12.5h-6.5z" fill="{KUNING}" {S}/>',
+    'bintang': f'<path d="m12 2.5 2.9 6 6.6.8-4.9 4.6 1.3 6.6L12 17.3 6.1 20.5l1.3-6.6L2.5 9.3l6.6-.8z" fill="{KUNING}" {S}/>',
+    'hati': f'<path d="M12 20.5S3 15 3 8.8A4.6 4.6 0 0 1 12 6.6a4.6 4.6 0 0 1 9 2.2C21 15 12 20.5 12 20.5z" fill="{MERAH}" {S}/>'
+            f'<path d="M7.2 8.2a2 2 0 0 1 2-1.6" stroke="#fff" stroke-width="2" stroke-linecap="round" fill="none"/>',
+    'chat': f'<path d="M4 4h16a1.5 1.5 0 0 1 1.5 1.5v10A1.5 1.5 0 0 1 20 17H10l-5 4v-4H4a1.5 1.5 0 0 1-1.5-1.5v-10A1.5 1.5 0 0 1 4 4z" fill="{BIRU}" {S}/>'
+            f'<circle cx="8" cy="10.5" r="1.3" fill="#fff"/><circle cx="12" cy="10.5" r="1.3" fill="#fff"/><circle cx="16" cy="10.5" r="1.3" fill="#fff"/>',
+    'dokumen': f'<path d="M6 2.5h8l4.5 4.5v14.5H6z" fill="#fff" {S}/><path d="M14 2.5V7h4.5M9 12h6M9 16h6" {S}/>',
+    'grid': f'<rect x="3" y="3" width="8" height="8" rx="2" fill="{PINK}" {S}/><rect x="13" y="3" width="8" height="8" rx="2" fill="{KUNING}" {S}/>'
+            f'<rect x="3" y="13" width="8" height="8" rx="2" fill="{BIRU}" {S}/><rect x="13" y="13" width="8" height="8" rx="2" fill="{HIJAU}" {S}/>',
+    'lapisan': f'<path d="M12 3 2.5 8 12 13l9.5-5z" fill="{UNGU}" {S}/><path d="m2.5 12.5 9.5 5 9.5-5" fill="none" {S}/>'
+               f'<path d="m2.5 16.5 9.5 5 9.5-5" fill="none" {S}/>',
+    'tabung': f'<path d="M9 2.5h6M10 2.5V9l-5.5 10a1.7 1.7 0 0 0 1.5 2.5h12a1.7 1.7 0 0 0 1.5-2.5L14 9V2.5" fill="#fff" {S}/>'
+              f'<path d="M6.8 15h10.4l1.8 4a1 1 0 0 1-.9 1.5H6a1 1 0 0 1-.9-1.5z" fill="{HIJAU}"/>',
+    'panah': f'<path d="M3 9h10V4.5l8 7.5-8 7.5V15H3z" fill="#fff" {S}/>',
+    'trofi': f'<path d="M7 3h10v5a5 5 0 0 1-10 0z" fill="{KUNING}" {S}/><path d="M7 5H4v2a3 3 0 0 0 3 3M17 5h3v2a3 3 0 0 1-3 3" fill="none" {S}/>'
+             f'<path d="M12 13v4M8 21h8l-1-4H9z" fill="{ORANYE}" {S}/>',
 }
 
 
-def _rle_rects(grid, sel):
-    """Ubah grid warna menjadi <rect>, menggabungkan piksel sewarna yang berderet (agar SVG kecil)."""
-    out = []
-    for y, baris in enumerate(grid):
-        x, n = 0, len(baris)
-        while x < n:
-            c = baris[x]
-            if c is None:
-                x += 1
-                continue
-            x2 = x
-            while x2 + 1 < n and baris[x2 + 1] == c:
-                x2 += 1
-            out.append(f'<rect x="{x * sel}" y="{y * sel}" width="{(x2 - x + 1) * sel}" height="{sel}" fill="{c}"/>')
-            x = x2 + 1
-    return ''.join(out)
-
-
-@st.cache_data
-def pemandangan(w=64, h=36, seed=1, tema='hijau', gunung=True, air=False, pohon=5, awan=3, fit='slice'):
-    """Pemandangan pixel-art: langit, awan, gunung, bukit rumput-tanah, pohon, bunga, dan air."""
-    rng = np.random.default_rng(seed)
-    P = TEMA_PIXEL[tema]
-    g = [[None] * w for _ in range(h)]
-    # gunung berundak di kejauhan
-    if gunung:
-        puncak = [(int(rng.integers(0, w)), int(rng.integers(h // 6, h // 3))) for _ in range(3)]
-        for x in range(w):
-            top = min(py + int(abs(x - px) * 0.75) for px, py in puncak)
-            for y in range(max(top, 0), h):
-                g[y][x] = P['salju'] if y < top + 2 and top < h * 0.35 else P['gunung']
-    # bukit
-    dasar = int(h * 0.62)
-    tinggi = [dasar + int(round(2.4 * np.sin(x / 7 + seed) + 1.4 * np.sin(x / 3.1 + seed * 2))) for x in range(w)]
-    muka_air = dasar + 1
-    for x in range(w):
-        t = tinggi[x]
-        if air and t > muka_air:
-            for y in range(muka_air, t):
-                g[y][x] = P['air'] if (x + y) % 7 else '#FFFFFF'
-        for y in range(t, h):
-            if y == t:
-                g[y][x] = P['rumput'][1] if rng.random() < .3 else P['rumput'][0]
-            elif y == t + 1:
-                g[y][x] = P['rumput'][0] if rng.random() < .5 else P['tanah'][0]
-            else:
-                g[y][x] = P['tanah'][1] if rng.random() < .22 else P['tanah'][0]
-    # pohon
-    posisi, coba = [], 0
-    while len(posisi) < pohon and coba < 200:
-        coba += 1
-        x = int(rng.integers(3, w - 3))
-        if all(abs(x - p) >= 7 for p in posisi) and not (air and tinggi[x] > muka_air):
-            posisi.append(x)
-    for x in posisi:
-        t = tinggi[x]
-        for y in range(t - 3, t):
-            if 0 <= y < h:
-                g[y][x] = P['batang']
-        for dy, lebar in [(4, 5), (5, 5), (6, 5), (7, 3)]:
-            y = t - dy
-            for dx in range(-(lebar // 2), lebar // 2 + 1):
-                if 0 <= y < h and 0 <= x + dx < w:
-                    g[y][x + dx] = P['daun'][1] if rng.random() < .3 else P['daun'][0]
-    # bunga
-    for x in range(w):
-        t = tinggi[x]
-        if g[t - 1][x] is None and not (air and t > muka_air) and rng.random() < .08:
-            g[t - 1][x] = '#FFFFFF' if rng.random() < .5 else '#F6D55C'
-    # awan
-    for _ in range(awan):
-        cx, cy = int(rng.integers(2, w - 12)), int(rng.integers(1, max(2, h // 5)))
-        for dy, (dx0, lebar) in enumerate([(2, 4), (0, 9), (-1, 11)]):
-            for dx in range(dx0, dx0 + lebar):
-                if 0 <= cy + dy < h and 0 <= cx + dx < w and g[cy + dy][cx + dx] is None:
-                    g[cy + dy][cx + dx] = '#E4EFF8' if dy == 2 else '#FFFFFF'
-    sel = 10
-    gid = f'lg{seed}{tema}'
-    return (f'<svg viewBox="0 0 {w * sel} {h * sel}" preserveAspectRatio="xMidYMid {fit}" '
-            f'shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">'
-            f'<defs><linearGradient id="{gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{P["langit"][0]}"/>'
-            f'<stop offset="1" stop-color="{P["langit"][1]}"/></linearGradient></defs>'
-            f'<rect width="{w * sel}" height="{h * sel}" fill="url(#{gid})"/>{_rle_rects(g, sel)}</svg>')
-
-
-IKON_PIXEL = {   # pola 8x8; huruf = warna
-    'koin':   (["..cccc..", ".cbbbbc.", "cbbabbbc", "cbbabbbc", "cbbabbbc", "cbbabbbc", ".cbbbbc.", "..cccc.."],
-               {'a': '#B5792A', 'b': '#F6D55C', 'c': '#E0A33A'}),
-    'kumbang': (["k......k", ".k.gg.k.", "..gggg..", "kggggggk", "..gkkg..", "kggggggk", "..gggg..", ".k....k."],
-                {'g': '#3E7B39', 'k': '#2B2620'}),
-    'petir':  (["....yy..", "...yy...", "..yy....", ".yyyyyy.", "....yy..", "...yy...", "..yy....", ".y......"],
-               {'y': '#E0A33A'}),
-    'bintang': (["...yy...", "...yy...", "yyyyyyyy", ".yyyyyy.", "..yyyy..", ".yyyyyy.", ".yy..yy.", "y......y"],
-                {'y': '#F2B632'}),
-    'hati':   ([".rr..rr.", "rrrrrrrr", "rrwrrrrr", "rrrrrrrr", ".rrrrrr.", "..rrrr..", "...rr...", "........"],
-               {'r': '#E05A5A', 'w': '#FFFFFF'}),
-    'chat':   (["bbbbbbbb", "bbbbbbbb", "bwbbwbbw", "bbbbbbbb", "bbbbbbbb", "bb......", "b.......", "........"],
-               {'b': '#4A90C8', 'w': '#FFFFFF'}),
-    'blok':   (["gggggggg", "gGgggGgg", "gddgdgdd", "dddddddd", "ddDdddDd", "dddddddd", "dDddddDd", "dddddddd"],
-               {'g': '#6BAF5D', 'G': '#86C46F', 'd': '#B57A4E', 'D': '#946039'}),
-}
-
-
-def ikon_pixel(nama, ukuran=28):
-    pola, warna = IKON_PIXEL[nama]
-    grid = [[warna.get(ch) for ch in baris] for baris in pola]
-    return (f'<svg width="{ukuran}" height="{ukuran}" viewBox="0 0 8 8" shape-rendering="crispEdges" '
-            f'xmlns="http://www.w3.org/2000/svg">{_rle_rects(grid, 1)}</svg>')
-
-
-def strip_rumput(n=64):
-    """Deretan blok rumput untuk batas atas footer."""
-    pola, warna = IKON_PIXEL['blok']
-    blok = ''.join(f'<rect x="{x}" y="{y}" width="1" height="1" fill="{warna[ch]}"/>'
-                   for y, baris in enumerate(pola[:4]) for x, ch in enumerate(baris))
-    isi = ''.join(f'<g transform="translate({i * 8} 0)">{blok}</g>' for i in range(n))
-    return (f'<svg viewBox="0 0 {n * 8} 4" preserveAspectRatio="none" shape-rendering="crispEdges" '
-            f'xmlns="http://www.w3.org/2000/svg" width="100%" height="22">{isi}</svg>')
+def ikon(nama, ukuran=28):
+    return (f'<svg width="{ukuran}" height="{ukuran}" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" '
+            f'style="flex-shrink:0">{IKON[nama]}</svg>')
 
 
 def gambar_hero():
-    """Jika ada assets/hero.jpg|png (mis. ilustrasi milik kelompok), pakai sebagai gambar hero."""
+    """Jika ada assets/hero.jpg|png (mis. ilustrasi milik kelompok), pakai sebagai latar halaman."""
     for nama in ['hero.jpg', 'hero.jpeg', 'hero.png', 'hero.webp']:
         p = ASSET_DIR / nama
         if p.exists():
             mime = 'png' if p.suffix == '.png' else ('webp' if p.suffix == '.webp' else 'jpeg')
-            return f'<img src="data:image/{mime};base64,{base64.b64encode(p.read_bytes()).decode()}" alt="">'
+            return f"url('data:image/{mime};base64,{base64.b64encode(p.read_bytes()).decode()}')"
     return None
+
+
+# Latar: "dunia game" yang diburamkan. Default berupa gumpalan warna cerah; bisa diganti assets/hero.jpg.
+_gambar = gambar_hero()
+LATAR_HALAMAN = (f"linear-gradient(rgba(120,200,255,.35), rgba(120,220,120,.35)), {_gambar} center/cover fixed"
+                 if _gambar else
+                 "radial-gradient(circle at 12% 18%, #FFD86B 0, transparent 22%),"
+                 "radial-gradient(circle at 88% 12%, #FF9F68 0, transparent 20%),"
+                 "radial-gradient(circle at 78% 70%, #7BE36B 0, transparent 28%),"
+                 "radial-gradient(circle at 20% 82%, #FF8FB1 0, transparent 22%),"
+                 "radial-gradient(circle at 50% 45%, #9BE7FF 0, transparent 40%),"
+                 "linear-gradient(180deg, #8FDBFF 0%, #A6EB8C 70%, #7ED36A 100%)")
 
 
 # ===========================================================================
@@ -327,176 +230,182 @@ CSS = Template("""
 <style>
 $import_font
 
-html, body, .stMarkdown, p, label, input, textarea, [data-testid="stWidgetLabel"] { font-family: $teks; }
-[data-testid="stMarkdownContainer"] div, [data-testid="stMarkdownContainer"] span { font-family: $teks; }
+html, body, .stMarkdown, p, label, input, textarea, button, [data-testid="stWidgetLabel"] { font-family: $teks; }
+:where([data-testid="stMarkdownContainer"]) :where(div, span) { font-family: $teks; }
 [data-testid="stIconMaterial"], [class*="material-symbols"] { font-family: 'Material Symbols Rounded' !important; }
-[data-testid="stAppViewContainer"] { background: linear-gradient(180deg, #D6ECFF 0px, #EAF5FF 220px, $latar 640px); }
+[data-testid="stAppViewContainer"] { background: $latar_halaman; background-attachment: fixed; }
+[data-testid="stAppViewContainer"]::before { content: ''; position: fixed; inset: 0; pointer-events: none;
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
 [data-testid="stHeader"] { background: transparent; }
 [data-testid="stHeaderActionElements"], .stMarkdown h1 a, .stMarkdown h2 a { display: none !important; }
-.block-container { max-width: 1180px; padding-top: 1rem; padding-bottom: 2rem; }
-h1, h2, h3, h4 { font-family: $judul !important; color: $tk; }
+.block-container { max-width: 1200px; padding-top: 1rem; padding-bottom: 2rem; position: relative; z-index: 1; }
+[data-testid="stMarkdownContainer"] :is(h1, h2, h3), [data-testid="stMarkdownContainer"] :is(h1, h2, h3) * { font-family: $judul !important; }
 
-/* ---------- KERANGKA HALAMAN (seperti kartu besar di contoh) ---------- */
-.topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
-  background: $putih; border: 1px solid $garis; border-radius: 22px; padding: 14px 22px;
-  box-shadow: 0 10px 30px rgba(90, 120, 150, .12); }
-.brand { display: flex; align-items: center; gap: 10px; font-family: $judul; font-weight: 700; font-size: 1.25rem; color: $tk; }
-.brand small { display: block; font-family: $mono; font-size: .62rem; letter-spacing: .18em; color: $tk2; font-weight: 400; }
-.pill { font-family: $teks; font-weight: 600; font-size: .85rem; color: #fff; background: $hijau; border-radius: 999px;
-  padding: 8px 16px; box-shadow: 0 4px 0 $hijau_tua; white-space: nowrap; }
+/* ---------- TEKS BERGARIS TEPI (khas UI game) ---------- */
+.outline { color: #fff; text-shadow: 2px 0 0 $navy, -2px 0 0 $navy, 0 2px 0 $navy, 0 -2px 0 $navy,
+  1.5px 1.5px 0 $navy, -1.5px 1.5px 0 $navy, 1.5px -1.5px 0 $navy, -1.5px -1.5px 0 $navy, 0 4px 0 $navy; }
+.outline-tipis { color: #fff; text-shadow: 1.5px 0 0 $navy, -1.5px 0 0 $navy, 0 1.5px 0 $navy, 0 -1.5px 0 $navy,
+  1px 1px 0 $navy, -1px 1px 0 $navy, 1px -1px 0 $navy, -1px -1px 0 $navy; }
 
-/* ---------- TAB = MENU NAVIGASI ---------- */
-[data-testid="stTabs"] [data-baseweb="tab-list"] { gap: 6px; background: $putih; border: 1px solid $garis;
-  border-radius: 999px; padding: 6px; margin: 14px auto 4px; width: fit-content; max-width: 100%; overflow-x: auto; }
-[data-testid="stTabs"] [data-baseweb="tab-highlight"], [data-testid="stTabs"] [data-baseweb="tab-border"] { display: none; }
-[data-testid="stTabs"] button[role="tab"] { border-radius: 999px; padding: 8px 18px; color: $tk2; background: transparent; }
-[data-testid="stTabs"] button[role="tab"] p { font-family: $teks; font-weight: 600; font-size: .9rem; }
-[data-testid="stTabs"] button[role="tab"][aria-selected="true"] { background: $hijau; box-shadow: 0 3px 0 $hijau_tua; }
-[data-testid="stTabs"] button[role="tab"][aria-selected="true"] p { color: #fff; }
-[data-testid="stTabs"] button[role="tab"]:hover p { color: $tk; }
-[data-testid="stTabs"] button[role="tab"][aria-selected="true"]:hover p { color: #fff; }
+/* ---------- PANEL (jendela game) ---------- */
+.panel, [class*="st-key-panel"] { background: $cyan; border: 4px solid $navy; border-radius: 22px;
+  box-shadow: 0 6px 0 $navy, 0 14px 28px rgba(27, 42, 74, .22); }
+.panel { padding: 18px; }
+[class*="st-key-panel"] { padding: 16px 18px 18px !important; gap: 12px; }
+.ptitle { display: inline-flex; align-items: center; gap: 10px; font-family: $judul; font-size: 1.7rem; line-height: 1;
+  letter-spacing: .02em; margin: 2px 0 4px; }
+.ptitle-pink { display: flex; align-items: center; gap: 12px; background: $pink; border: 4px solid $navy; border-radius: 16px;
+  padding: 8px 16px; margin: -4px -4px 14px; box-shadow: inset 0 -5px 0 $pink_tua; }
+.inner { background: $panel_dalam; border: 3px solid $navy; border-radius: 16px; padding: 14px 16px; }
+.inner-putih { background: #fff; }
+.note { color: $navy; font-size: .95rem; line-height: 1.5; font-weight: 500; }
+.note-panel { background: rgba(255,255,255,.55); border-radius: 12px; padding: 8px 12px; }
+
+/* ---------- TOP BAR ---------- */
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 12px; }
+.brand-logo { width: 54px; height: 54px; border-radius: 16px; background: $pink; border: 4px solid $navy;
+  display: grid; place-items: center; box-shadow: 0 4px 0 $navy; }
+.brand-nama { font-family: $judul; font-size: 1.7rem; line-height: 1; }
+.brand-sub { font-weight: 700; color: $navy; font-size: .85rem; margin-top: 4px; }
+.tombol { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: 1rem; padding: 9px 18px;
+  border: 3px solid $navy; border-radius: 14px; box-shadow: inset 0 -5px 0 rgba(0,0,0,.18), 0 4px 0 $navy; }
+.t-hijau { background: $hijau; } .t-oranye { background: $oranye; } .t-pink { background: $pink; }
+.t-ungu { background: $ungu; } .t-biru { background: $biru; } .t-merah { background: $merah; }
+
+/* ---------- TAB = TOMBOL MENU GAME ---------- */
+[data-testid="stTabs"] [role="tablist"] { gap: 10px; flex-wrap: wrap; border: none !important; box-shadow: none !important;
+  margin: 18px 0 6px; overflow: visible; }
+[data-testid="stTab"] > div:not([data-testid]) { display: none !important; }
+[data-testid="stTab"] { border: 3px solid $navy; border-radius: 16px; padding: 9px 20px; cursor: pointer; opacity: .88;
+  box-shadow: inset 0 -5px 0 rgba(0,0,0,.18), 0 4px 0 $navy; transition: transform .1s, opacity .1s; }
+[data-testid="stTab"]:nth-child(1) { background: $ungu; }
+[data-testid="stTab"]:nth-child(2) { background: $merah; }
+[data-testid="stTab"]:nth-child(3) { background: $biru; }
+[data-testid="stTab"]:nth-child(4) { background: $oranye; }
+[data-testid="stTab"] p { font-family: $teks; font-weight: 700; font-size: 1.05rem; color: #fff !important;
+  text-shadow: 1.5px 0 0 $navy, -1.5px 0 0 $navy, 0 1.5px 0 $navy, 0 -1.5px 0 $navy, 1px 1px 0 $navy, -1px -1px 0 $navy, 1px -1px 0 $navy, -1px 1px 0 $navy; }
+[data-testid="stTab"]:hover { opacity: 1; transform: translateY(-2px); }
+[data-testid="stTab"][aria-selected="true"] { opacity: 1; transform: translateY(-3px); outline: 4px solid $kuning; outline-offset: 2px; }
 
 /* ---------- HERO ---------- */
-.hero { position: relative; overflow: hidden; background: $putih; border: 1px solid $garis; border-radius: 28px;
-  min-height: 430px; box-shadow: 0 16px 40px rgba(90, 120, 150, .14); }
-.hero-scene { position: absolute; top: 0; right: 0; bottom: 0; width: 64%;
-  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 34%); mask-image: linear-gradient(90deg, transparent 0%, #000 34%); }
-.hero-scene img { width: 100%; height: 100%; object-fit: cover; }
-.hero-body { position: relative; z-index: 2; padding: 52px 48px; max-width: 540px; }
-.kicker { font-family: $mono; font-size: .72rem; letter-spacing: .26em; color: $tk; text-transform: uppercase; }
-.hero h1 { font-size: clamp(2.6rem, 6vw, 4.4rem); line-height: .98; margin: 16px 0 14px; padding: 0; color: $tk; font-weight: 700; }
-.hero h1 .hl { color: $hijau; }
-.hero-sub { font-family: $judul; font-size: 1.15rem; color: $tk; margin-bottom: 10px; }
-.hero-desc { color: $tk2; line-height: 1.65; font-size: .95rem; }
-.badges { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
-.badge { font-family: $mono; font-size: .7rem; letter-spacing: .12em; color: $hijau_tua; background: #EEF6EA;
-  border: 1.5px solid $hijau; border-radius: 10px; padding: 6px 12px; }
+.hero { display: grid; grid-template-columns: 1.15fr 1fr; gap: 22px; align-items: stretch; }
+.hero h1 { font-size: clamp(2.6rem, 5.6vw, 4.3rem); line-height: .95; margin: 6px 0 12px; padding: 0; letter-spacing: .02em; }
+.hero h1 .kuning { color: $kuning; }
+.hero-sub { font-weight: 700; font-size: 1.15rem; margin-bottom: 10px; }
+.hero-desc { color: $navy; font-weight: 500; line-height: 1.55; }
+.chips-tombol { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.chips-tombol .tombol { font-size: .9rem; padding: 6px 14px; }
+.konversi { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; margin-bottom: 10px; }
+.slot { background: $cyan_tua; border: 3px solid $navy; border-radius: 14px; padding: 8px 12px; display: flex; align-items: center;
+  gap: 10px; box-shadow: inset 0 -4px 0 rgba(0,0,0,.15); min-width: 0; }
+.slot b { font-size: 1.45rem; line-height: 1; }
+.slot span { display: block; font-size: .76rem; font-weight: 600; color: $navy; }
+.bar { position: relative; height: 34px; background: $navy; border: 3px solid $navy; border-radius: 12px; overflow: hidden; }
+.bar > i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(180deg, #7BEA5A, $hijau 55%, $hijau_tua);
+  border-radius: 9px; }
+.bar > span { position: relative; z-index: 1; display: grid; place-items: center; height: 100%; font-weight: 700; font-size: 1rem; }
+.bar-kecil { height: 24px; border-radius: 10px; }
+.bar-kecil > span { font-size: .8rem; }
+.bar-kuning > i { background: linear-gradient(180deg, #FFE27A, $kuning 55%, #E0A800); }
+.slogan { text-align: center; font-weight: 700; color: #FFF36B; margin-top: 8px; font-size: 1rem; }
 
-/* ---------- JUDUL BAGIAN ---------- */
-.sec { margin: 54px 0 20px; }
-.sec .kicker { color: $tk2; }
-.sec h2 { font-size: clamp(1.7rem, 3.4vw, 2.3rem); margin: 6px 0; padding: 0; font-weight: 700; }
-.sec p { color: $tk2; margin: 0; max-width: 760px; line-height: 1.6; }
-.sec-tengah { text-align: center; margin: 54px 0 22px; display: flex; align-items: center; gap: 18px; }
-.sec-tengah::before, .sec-tengah::after { content: ''; flex: 1; height: 1px; background: $garis; }
-.sec-tengah span { font-family: $mono; letter-spacing: .32em; font-size: .78rem; color: $tk; font-weight: 700; }
-
-/* ---------- ABOUT + KPI ---------- */
-.about { display: grid; grid-template-columns: 1.05fr 1fr; gap: 34px; align-items: center; }
-.about-img { position: relative; }
-.frame { border-radius: 22px; overflow: hidden; border: 5px solid #fff; box-shadow: 0 14px 34px rgba(90, 80, 60, .18); }
-.frame-besar { height: 250px; }
-.frame-kecil { position: absolute; right: -14px; bottom: -26px; width: 132px; background: #fff; padding: 12px;
-  display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; justify-items: center; border-radius: 18px; }
-.about-teks { border-left: 1px solid $garis; padding-left: 30px; }
-.about-teks h2 { font-size: clamp(1.7rem, 3vw, 2.2rem); margin: 8px 0 10px; padding: 0; }
-.about-teks p { color: $tk2; line-height: 1.65; }
-.kpis { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 18px; }
-.kpi { background: $putih; border: 1px solid $garis; border-radius: 16px; padding: 14px 16px; box-shadow: 0 4px 0 $krem_tua; }
-.kpi b { display: block; font-family: $judul; font-size: 1.9rem; color: $tk; line-height: 1.05; }
-.kpi span { font-size: .82rem; color: $tk2; }
-.kpi i { display: block; font-style: normal; font-family: $mono; font-size: .64rem; letter-spacing: .1em; color: $hijau_tua; margin-top: 4px; }
-
-/* ---------- KUTIPAN + BANNER ---------- */
-.banner { position: relative; overflow: hidden; border-radius: 26px; min-height: 230px; margin-top: 40px;
-  background: $putih; border: 1px solid $garis; }
-.banner-scene { position: absolute; inset: 0 0 0 30%;
-  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 30%); mask-image: linear-gradient(90deg, transparent 0%, #000 30%); }
-.banner-quote { position: relative; z-index: 2; padding: 46px 40px; max-width: 420px; font-family: $judul; font-size: 1.75rem;
-  line-height: 1.25; color: $tk; }
-.banner-quote .q { color: $hijau; font-size: 2.6rem; line-height: .5; display: block; margin-bottom: 10px; }
-.banner-quote small { display: block; font-family: $teks; font-size: .85rem; color: $tk2; margin-top: 12px; line-height: 1.5; }
+/* ---------- STATS (seperti panel "Stats!") ---------- */
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.stat-row { display: flex; align-items: center; gap: 12px; background: #fff; border: 3px solid $navy; border-radius: 14px;
+  padding: 10px 14px; box-shadow: inset 0 -4px 0 #D5ECF8; }
+.stat-row .lab { flex: 1; font-weight: 700; color: $navy; line-height: 1.2; }
+.stat-row .lab small { display: block; font-weight: 500; font-size: .76rem; opacity: .75; }
+.stat-row .val { font-weight: 700; font-size: 1.45rem; color: $navy; }
 
 /* ---------- KARTU CLUSTER ---------- */
-.cgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; }
-.ccard { background: $putih; border: 1px solid $garis; border-radius: 22px; overflow: hidden;
-  box-shadow: 0 6px 0 $krem_tua, 0 14px 30px rgba(90, 80, 60, .10); }
-.ctile { position: relative; height: 128px; }
-.ctile .ikon { position: absolute; left: 14px; bottom: -22px; width: 52px; height: 52px; background: #fff; border-radius: 14px;
-  display: grid; place-items: center; box-shadow: 0 6px 14px rgba(0, 0, 0, .12); border: 2px solid var(--acc); }
-.ctile .no { position: absolute; right: 12px; top: 12px; font-family: $mono; font-weight: 700; font-size: .75rem; color: #fff;
-  background: var(--acc); border-radius: 8px; padding: 3px 9px; }
-.cbody { padding: 32px 20px 20px; }
-.cname { font-family: $judul; font-weight: 700; font-size: 1.28rem; color: $tk; line-height: 1.2; }
-.cstats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 14px 0; background: #FBF5EC;
-  border-radius: 12px; padding: 10px 8px; }
-.cstat { text-align: center; }
-.cstat b { display: block; font-family: $judul; font-size: 1.15rem; color: $tk; }
-.cstat span { font-size: .68rem; color: $tk2; }
-.cinterp { color: #4A4239; font-size: .9rem; line-height: 1.55; margin-bottom: 12px; }
-.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
-.chip { font-size: .76rem; color: $tk; background: #F3ECE1; border: 1px solid $garis; border-radius: 8px; padding: 3px 9px; }
-.quote { font-size: .84rem; color: $tk2; border-left: 3px solid var(--acc); padding: 3px 0 3px 12px; margin: 8px 0;
-  line-height: 1.5; font-style: italic; }
-.mini-lab { font-family: $mono; font-size: .66rem; letter-spacing: .18em; color: $tk2; margin: 4px 0 6px; text-transform: uppercase; }
+.cgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 20px; }
+.ccard { background: $cyan; border: 4px solid $navy; border-radius: 22px; padding: 14px; box-shadow: 0 6px 0 $navy; }
+.chead { display: flex; align-items: center; gap: 12px; background: var(--acc); border: 3px solid $navy; border-radius: 16px;
+  padding: 8px 12px; box-shadow: inset 0 -5px 0 rgba(0,0,0,.16); margin-bottom: 12px; }
+.chead .ik { width: 48px; height: 48px; background: #fff; border: 3px solid $navy; border-radius: 14px; display: grid; place-items: center; }
+.chead .no { font-weight: 700; font-size: .8rem; }
+.chead .nm { font-weight: 700; font-size: 1.15rem; line-height: 1.15; }
+.barlab { display: flex; justify-content: space-between; font-weight: 700; font-size: .8rem; color: $navy; margin: 8px 0 4px; }
+.cinterp { color: $navy; font-size: .92rem; line-height: 1.5; font-weight: 500; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font-weight: 600; font-size: .8rem; color: $navy; background: #fff; border: 2px solid $navy; border-radius: 999px; padding: 2px 10px; }
+.mini-lab { font-weight: 700; font-size: .78rem; letter-spacing: .06em; color: $navy; margin: 12px 0 6px; text-transform: uppercase; }
+.quote { font-size: .86rem; color: $navy; background: #fff; border: 2px solid $navy; border-radius: 14px 14px 14px 4px;
+  padding: 7px 11px; margin: 7px 0; line-height: 1.45; }
 
-/* ---------- HASIL PREDIKSI ---------- */
-.result { background: $putih; border: 2px solid $hijau; border-radius: 22px; padding: 22px; box-shadow: 0 6px 0 $hijau_tua; }
-.result-head { display: flex; align-items: center; gap: 14px; }
-.result-no { font-family: $mono; color: $hijau_tua; letter-spacing: .14em; font-size: .74rem; font-weight: 700; }
-.result-name { font-family: $judul; font-size: 1.6rem; font-weight: 700; color: $tk; margin: 2px 0 0; line-height: 1.15; }
-.mono { font-family: $mono; font-size: .85rem; color: $hijau_tua; background: #EEF6EA; border: 1px dashed $hijau;
-  border-radius: 10px; padding: 8px 12px; word-break: break-word; }
-.warn { color: #A0611C; background: #FFF3DF; border-radius: 10px; padding: 8px 12px; font-size: .85rem; margin-top: 10px; }
-.placeholder { border: 2px dashed $garis; border-radius: 22px; padding: 44px 24px; text-align: center; color: $tk2; background: $putih; }
+/* ---------- HASIL PREDIKSI (seperti jendela popup) ---------- */
+.popup { background: $cyan; border: 4px solid $navy; border-radius: 22px; padding: 14px 16px 16px; box-shadow: 0 6px 0 $navy; }
+.hasil-nama { font-family: $judul; font-size: 2rem; line-height: 1.05; letter-spacing: .02em; margin: 4px 0 2px; }
+.mono { font-weight: 600; font-size: .95rem; color: $navy; background: #fff; border: 3px solid $navy; border-radius: 12px; padding: 8px 12px; word-break: break-word; }
+.warn { font-weight: 700; color: $navy; background: $kuning; border: 3px solid $navy; border-radius: 12px; padding: 8px 12px; font-size: .88rem; margin-top: 10px; }
+.placeholder { background: rgba(255,255,255,.6); border: 4px dashed $navy; border-radius: 22px; padding: 40px 22px; text-align: center;
+  color: $navy; font-weight: 600; }
 
 /* ---------- PANDUAN METRIK ---------- */
-.mgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 8px; }
-.mcard { background: $putih; border: 1px solid $garis; border-radius: 16px; padding: 14px 16px; box-shadow: 0 4px 0 $krem_tua; }
-.mcard b { font-family: $judul; color: $tk; font-size: 1.05rem; }
-.mcard .dir { display: block; margin-top: 3px; font-family: $mono; font-size: .66rem; color: $hijau_tua; letter-spacing: .08em; font-weight: 700; }
-.mcard p { color: $tk2; font-size: .82rem; margin: 6px 0 0; line-height: 1.45; }
-.note { color: $tk2; font-size: .86rem; line-height: 1.55; }
-.sub-title { font-family: $judul; font-size: 1.3rem; font-weight: 700; color: $tk; margin: 30px 0 4px; }
+.mgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+.mcard { background: #fff; border: 3px solid $navy; border-radius: 16px; padding: 12px 14px; box-shadow: inset 0 -4px 0 #D5ECF8; }
+.mcard b { color: $navy; font-size: 1.05rem; }
+.mcard .dir { display: inline-block; margin: 6px 0 2px; font-weight: 700; font-size: .72rem; color: #fff; background: $hijau;
+  border: 2px solid $navy; border-radius: 8px; padding: 1px 8px; }
+.mcard p { color: $navy; font-size: .84rem; margin: 4px 0 0; line-height: 1.4; }
 
 /* ---------- FOOTER ---------- */
-.footer-wrap { margin-top: 64px; }
-.footer { background: $putih; border: 1px solid $garis; border-top: none; border-radius: 0 0 26px 26px; padding: 26px 30px;
-  display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 24px; }
-.footer .mini-lab { color: $tk; font-weight: 700; }
-.footer div { color: $tk2; font-size: .86rem; line-height: 1.6; }
-.footer b { color: $tk; font-family: $judul; font-size: 1.05rem; }
-.footer a { color: $hijau_tua; font-weight: 600; text-decoration: none; }
-.swatches { display: flex; gap: 6px; margin-top: 8px; }
-.swatches span { width: 26px; height: 26px; border-radius: 7px; border: 1px solid $garis; }
+.footer { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 14px; margin-top: 40px; }
+.footer .inner div { color: $navy; font-size: .9rem; line-height: 1.55; font-weight: 500; }
+.footer a { color: $pink_tua; font-weight: 700; text-decoration: none; }
 
 /* ---------- WIDGET STREAMLIT ---------- */
-.stButton > button, .stDownloadButton > button { border-radius: 999px; font-weight: 600; border: 1.5px solid $hijau; color: $hijau_tua; }
-.stButton > button[kind="primary"] { background: $hijau; color: #fff; border: none; box-shadow: 0 4px 0 $hijau_tua; }
-.stButton > button[kind="primary"]:hover { background: #5FA052; color: #fff; }
-[data-testid="stTextArea"] textarea, [data-testid="stTextInput"] input { background: #fff; border-radius: 12px; }
-[data-testid="stFileUploaderDropzone"] { background: #fff; border: 2px dashed rgba(107, 175, 93, .55); border-radius: 16px; }
-[data-testid="stDataFrame"] { border: 1px solid $garis; border-radius: 12px; }
-[data-testid="stExpander"] details { background: $putih; border-radius: 14px; }
+.stButton > button, .stDownloadButton > button { border: 3px solid $navy !important; border-radius: 14px; font-weight: 700;
+  font-size: 1.05rem; color: #fff !important; background: $oranye; box-shadow: inset 0 -5px 0 rgba(0,0,0,.18), 0 4px 0 $navy; }
+.stButton > button p, .stDownloadButton > button p { font-weight: 700; color: #fff;
+  text-shadow: 1.5px 0 0 $navy, -1.5px 0 0 $navy, 0 1.5px 0 $navy, 0 -1.5px 0 $navy, 1px 1px 0 $navy, -1px -1px 0 $navy; }
+.stButton > button[kind="primary"] { background: $hijau; }
+.stButton > button:hover, .stDownloadButton > button:hover { transform: translateY(-2px); filter: brightness(1.06); }
+.stButton > button:active { transform: translateY(2px); box-shadow: inset 0 -2px 0 rgba(0,0,0,.18), 0 1px 0 $navy; }
+[data-testid="stWidgetLabel"] p { font-weight: 700; color: $navy; }
+[data-testid="stTextArea"] textarea, [data-testid="stTextInput"] input { background: #fff; color: $navy; font-weight: 500; }
+[data-testid="stTextArea"] > div > div, [data-testid="stTextInput"] > div > div, [data-baseweb="select"] > div {
+  border: 3px solid $navy !important; border-radius: 14px !important; background: #fff !important; }
+[data-testid="stFileUploaderDropzone"] { background: #fff; border: 3px dashed $navy; border-radius: 16px; }
+[data-testid="stDataFrame"] { border: 3px solid $navy; border-radius: 14px; overflow: hidden; background: #fff; }
+[data-testid="stExpander"] details { background: #fff; border: 3px solid $navy !important; border-radius: 14px; }
+[data-testid="stExpander"] summary p { font-weight: 700; color: $navy; }
+[data-testid="stVegaLiteChart"] { background: #fff; border: 3px solid $navy; border-radius: 16px; padding: 10px 8px 4px; }
+[data-testid="stCaptionContainer"] p { color: $navy !important; font-weight: 600; }
 
 @media (max-width: 900px) {
-  .hero-scene { width: 100%; opacity: .35; -webkit-mask-image: none; mask-image: none; }
-  .hero-body { padding: 34px 22px; }
-  .about { grid-template-columns: 1fr; }
-  .about-teks { border-left: none; padding-left: 0; }
-  .frame-kecil { right: 8px; }
-  .banner-scene { inset: 0; opacity: .35; -webkit-mask-image: none; mask-image: none; }
+  .hero { grid-template-columns: 1fr; }
   .footer { grid-template-columns: 1fr; }
+  .konversi { grid-template-columns: 1fr auto 1fr; }
 }
 </style>
-""").substitute(import_font=IMPORT_FONT, judul=CSS_JUDUL, teks=CSS_TEKS, mono=CSS_MONO, latar=LATAR,
-                hijau=HIJAU, hijau_tua=HIJAU_TUA, putih=PUTIH, krem_tua=KREM_TUA, tk=TEKS, tk2=TEKS_2, garis=GARIS)
+""").substitute(import_font=IMPORT_FONT, judul=CSS_JUDUL, teks=CSS_TEKS, latar_halaman=LATAR_HALAMAN, navy=NAVY,
+                cyan=CYAN, cyan_tua=CYAN_TUA, panel_dalam=PANEL_DALAM, pink=PINK, pink_tua=PINK_TUA, hijau=HIJAU,
+                hijau_tua=HIJAU_TUA, oranye=ORANYE, kuning=KUNING, ungu=UNGU, merah=MERAH, biru=BIRU)
 st.markdown(CSS, unsafe_allow_html=True)
 
 
 def tema_altair():
+    huruf = CSS_TEKS.replace("'", '')
     return {'config': {
-        'background': 'transparent', 'view': {'stroke': 'transparent'},
-        'font': CSS_TEKS.replace("'", ''),
-        'axis': {'labelColor': TEKS_2, 'titleColor': TEKS_2, 'gridColor': '#ECE3D6', 'domainColor': '#D9CCBA',
-                 'tickColor': '#D9CCBA', 'labelFontSize': 12, 'titleFontSize': 12, 'titleFontWeight': 500},
-        'legend': {'labelColor': TEKS_2, 'titleColor': TEKS_2, 'labelFontSize': 12},
-        'header': {'labelColor': TEKS, 'labelFontSize': 14, 'labelFont': CSS_JUDUL.replace("'", ''), 'title': None},
-        'title': {'color': TEKS, 'font': CSS_JUDUL.replace("'", ''), 'fontSize': 14, 'anchor': 'start'},
+        'background': '#FFFFFF', 'view': {'stroke': 'transparent'}, 'font': huruf,
+        'axis': {'labelColor': NAVY, 'titleColor': NAVY, 'gridColor': '#E3F1FA', 'domainColor': NAVY,
+                 'tickColor': NAVY, 'labelFontSize': 12, 'titleFontSize': 13, 'labelFontWeight': 600,
+                 'titleFontWeight': 700, 'labelFont': huruf, 'titleFont': huruf},
+        'legend': {'labelColor': NAVY, 'titleColor': NAVY, 'labelFontSize': 12},
+        'header': {'labelColor': NAVY, 'labelFontSize': 14, 'labelFont': huruf, 'labelFontWeight': 700, 'title': None},
+        'title': {'color': NAVY, 'font': huruf, 'fontSize': 14, 'anchor': 'start'},
     }}
 
 
-alt.theme.register('blocky_light', enable=True)(tema_altair)
+alt.theme.register('game_ui', enable=True)(tema_altair)
+
+
+def html(potongan):
+    """Render HTML. Indentasi tiap baris dibuang dulu, karena di Markdown baris yang diawali
+    4+ spasi dianggap blok kode (HTML akan tampil sebagai teks mentah)."""
+    st.markdown('\n'.join(baris.strip() for baris in potongan.splitlines()), unsafe_allow_html=True)
 
 
 def ribu(n):
@@ -504,23 +413,28 @@ def ribu(n):
     return f'{int(n):,}'.replace(',', '.')
 
 
-def section(kicker, judul, deskripsi):
-    st.markdown(f'<div class="sec"><div class="kicker">{kicker}</div><h2>{judul}</h2><p>{deskripsi}</p></div>',
-                unsafe_allow_html=True)
+def judul_panel(teks, nama_ikon=None):
+    """Judul panel: teks putih bergaris tepi navy (seperti 'Stats!' / 'Pets!' di UI game)."""
+    ik = ikon(nama_ikon, 34) if nama_ikon else ''
+    html(f'<div class="ptitle outline">{ik}{teks}</div>')
 
 
-def section_tengah(teks):
-    st.markdown(f'<div class="sec-tengah"><span>{teks}</span></div>', unsafe_allow_html=True)
+def bar(persen, teks, kecil=False, warna=''):
+    persen = max(0.0, min(100.0, float(persen)))
+    kelas = 'bar' + (' bar-kecil' if kecil else '') + (f' bar-{warna}' if warna else '')
+    return f'<div class="{kelas}"><i style="width:{persen:.1f}%"></i><span class="outline-tipis">{teks}</span></div>'
 
 
 # ===========================================================================
 # 4. TOP BAR + NAVIGASI
 # ===========================================================================
-st.markdown(f"""
+html(f"""
 <div class="topbar">
-  <div class="brand">{ikon_pixel('blok', 34)}<div>Roblox Review Intelligence<small>TEXT MINING · FINAL PROJECT</small></div></div>
-  <span class="pill">Kelompok 9 · Sains Data ITS</span>
-</div>""", unsafe_allow_html=True)
+  <div class="brand"><div class="brand-logo">{ikon('grid', 30)}</div>
+    <div><div class="brand-nama outline">Roblox Review Intelligence</div>
+    <div class="brand-sub">Final Project Text Mining · Sains Data ITS</div></div></div>
+  <span class="tombol t-pink outline-tipis">{ikon('trofi', 22)} Kelompok 9</span>
+</div>""")
 
 tab_overview, tab_clusters, tab_prediction, tab_evaluation = st.tabs([
     '01  Overview', '02  Cluster Insights', '03  Prediction Lab', '04  Evaluation'])
@@ -536,229 +450,243 @@ SKALA_CLUSTER = alt.Scale(domain=list(range(K)), range=AKSEN_CLUSTER)
 
 
 # ===========================================================================
-# TAB 1 — OVERVIEW: hero, tentang proyek + KPI, distribusi cluster, banner
+# TAB 1 — OVERVIEW
 # ===========================================================================
 with tab_overview:
-    scene = gambar_hero() or pemandangan(w=72, h=44, seed=7, tema='hijau', gunung=True, air=True, pohon=6, awan=4)
-    st.markdown(f"""
+    html(f"""
     <div class="hero">
-      <div class="hero-scene">{scene}</div>
-      <div class="hero-body">
-        <div class="kicker">Roblox Review Intelligence</div>
-        <h1>Read.<br>Cluster.<br><span class="hl">Understand.</span></h1>
-        <div class="hero-sub">Understanding Player Experience Through Unsupervised Learning</div>
+      <div class="panel">
+        <div class="ptitle-pink"><span class="ptitle outline" style="margin:0">Roblox Review Intelligence</span></div>
+        <h1 class="outline">READ. CLUSTER.<br><span class="kuning">UNDERSTAND!</span></h1>
+        <div class="hero-sub outline-tipis">Understanding Player Experience Through Unsupervised Learning</div>
         <div class="hero-desc">Ribuan ulasan pemain Roblox di Google Play dikelompokkan berdasarkan kemiripan isi,
         tanpa label, untuk menemukan topik pengalaman pemain: dari keluhan Robux dan bug hingga keseruan
         bermain bersama teman.</div>
-        <div class="badges"><span class="badge">TEXT MINING</span><span class="badge">TF-IDF</span>
-        <span class="badge">LSA</span><span class="badge">K-MEANS</span></div>
+        <div class="chips-tombol">
+          <span class="tombol t-ungu outline-tipis">TEXT MINING</span><span class="tombol t-biru outline-tipis">TF-IDF</span>
+          <span class="tombol t-merah outline-tipis">LSA</span><span class="tombol t-hijau outline-tipis">K-MEANS</span></div>
       </div>
-    </div>""", unsafe_allow_html=True)
-
-    ikon_mini = ''.join(ikon_pixel(GAYA_CLUSTER.get(NAMA[c], ('blok', ''))[0], 30) for c in range(K))
-    st.markdown(f"""
-    <div class="sec"></div>
-    <div class="about">
-      <div class="about-img">
-        <div class="frame frame-besar">{pemandangan(w=56, h=26, seed=3, tema='senja', gunung=False, pohon=4, awan=2)}</div>
-        <div class="frame frame-kecil">{ikon_mini}</div>
-      </div>
-      <div class="about-teks">
-        <div class="kicker">Tentang Analisis</div>
-        <h2>Membaca Suara Pemain, Satu Ulasan Sekali Waktu</h2>
-        <p>Analisis Pengelompokan Ulasan Pengguna Aplikasi Roblox Menggunakan Pendekatan Text Clustering Berbasis
-        TF-IDF dan Unsupervised Learning. Ulasan Google Play periode 5–18 Desember 2025 dibersihkan, diproses,
-        lalu dikelompokkan tanpa label.</p>
-        <div class="kpis">
-          <div class="kpi"><b>{ribu(len(ulasan))}</b><span>Ulasan setelah preprocessing</span><i>{ribu(N_VALID)} TERKLASTER</i></div>
-          <div class="kpi"><b>{K}</b><span>Jumlah cluster</span><i>{escape(model['algoritma']).upper()}</i></div>
-          <div class="kpi"><b>{n_komponen}</b><span>Komponen LSA</span><i>TRUNCATED SVD + L2</i></div>
-          <div class="kpi"><b>{n_algo} + {n_sken}</b><span>Algoritma + skenario</span><i>K-MEANS · WARD · NMF</i></div>
+      <div class="panel">
+        <div class="ptitle-pink">{ikon('lapisan', 30)}<span class="ptitle outline" style="margin:0">Alur Model</span></div>
+        <div class="konversi">
+          <div class="slot">{ikon('dokumen', 30)}<div><b class="outline-tipis">{ribu(len(ulasan))}</b><span>ulasan bersih</span></div></div>
+          {ikon('panah', 34)}
+          <div class="slot">{ikon('tabung', 30)}<div><b class="outline-tipis">{ribu(n_fitur)}</b><span>fitur TF-IDF</span></div></div>
         </div>
+        <div class="konversi">
+          <div class="slot">{ikon('tabung', 30)}<div><b class="outline-tipis">{ribu(n_fitur)}</b><span>fitur TF-IDF</span></div></div>
+          {ikon('panah', 34)}
+          <div class="slot">{ikon('lapisan', 30)}<div><b class="outline-tipis">{n_komponen}</b><span>komponen LSA</span></div></div>
+        </div>
+        <div class="konversi">
+          <div class="slot">{ikon('lapisan', 30)}<div><b class="outline-tipis">{n_komponen}</b><span>komponen LSA</span></div></div>
+          {ikon('panah', 34)}
+          <div class="slot">{ikon('grid', 30)}<div><b class="outline-tipis">{K}</b><span>cluster {escape(model['algoritma'])}</span></div></div>
+        </div>
+        {bar(100 * N_VALID / len(ulasan), f'{ribu(N_VALID)} / {ribu(len(ulasan))} ulasan terklaster')}
+        <div class="slogan outline-tipis">Tanpa label, murni dari kemiripan isi!</div>
       </div>
-    </div>""", unsafe_allow_html=True)
+    </div>""")
 
-    section_tengah('DISTRIBUSI CLUSTER')
-    kiri, kanan = st.columns([1.65, 1], gap='large')
-    with kiri:
-        dasar = alt.Chart(dist).encode(
-            y=alt.Y('label:N', sort=urutan, title=None, axis=alt.Axis(labelLimit=420, labelFontSize=13, labelColor=TEKS,
-                                                                      labelPadding=10, ticks=False, domain=False)),
-            x=alt.X('jumlah:Q', title='Jumlah ulasan', axis=alt.Axis(grid=True, tickCount=5, labelExpr=RIBU_LABEL),
-                    scale=alt.Scale(domain=[0, dist['jumlah'].max() * 1.3])))
-        batang = dasar.mark_bar(cornerRadiusEnd=8, height=26).encode(
-            color=alt.Color('cluster:N', scale=SKALA_CLUSTER, legend=None),
-            tooltip=[alt.Tooltip('nama_cluster:N', title='Cluster'), alt.Tooltip('jumlah:Q', title='Jumlah', format=','),
-                     alt.Tooltip('persen:Q', title='Persentase (%)', format='.1f'),
-                     alt.Tooltip('rating_rata2:Q', title='Rating rata-rata', format='.2f')])
-        teks = dasar.mark_text(align='left', dx=8, color=TEKS, fontSize=12, font=MONO).encode(text='teks:N')
-        st.altair_chart((batang + teks).properties(height=K * 52 + 20), width='stretch')
-    with kanan:
-        rating = alt.Chart(dist).mark_square(size=230, opacity=1, stroke='#fff', strokeWidth=2).encode(
-            x=alt.X('rating_rata2:Q', title='Rating rata-rata (1–5)', scale=alt.Scale(domain=[1, 5])),
-            y=alt.Y('kode:N', sort=urutan_kode, title=None,
-                    axis=alt.Axis(labelColor=TEKS, labelFont=MONO, ticks=False, domain=False, labelPadding=8)),
-            color=alt.Color('cluster:N', scale=SKALA_CLUSTER, legend=None),
-            tooltip=[alt.Tooltip('nama_cluster:N', title='Cluster'), alt.Tooltip('rating_rata2:Q', title='Rating', format='.2f'),
-                     alt.Tooltip('persen_rating_1_2:Q', title='Rating 1–2 (%)', format='.1f')])
-        garis = alt.Chart(dist.assign(awal=1.0)).mark_rule(color='#D9CCBA', strokeWidth=3).encode(
-            x='awal:Q', x2='rating_rata2:Q', y=alt.Y('kode:N', sort=urutan_kode))
-        nilai = rating.mark_text(dy=-17, color=TEKS, fontSize=11, font=MONO).encode(
-            text=alt.Text('rating_rata2:Q', format='.2f'))
-        st.altair_chart((garis + rating + nilai).properties(height=K * 52 + 20), width='stretch')
-    st.markdown('<div class="note">Kiri: jumlah ulasan dan persentase. Kanan: rata-rata rating bintang tiap cluster '
-                '(C = nomor cluster). Rating berasal dari ulasan asli, bukan input model.</div>', unsafe_allow_html=True)
+    html('<div style="height:26px"></div>')
+    with st.container(key='panel_stats'):
+        judul_panel('Stats!', 'trofi')
+        html(f"""
+        <div class="stats">
+          <div class="stat-row">{ikon('dokumen', 34)}<div class="lab">Ulasan<small>setelah preprocessing</small></div><div class="val">{ribu(len(ulasan))}</div></div>
+          <div class="stat-row">{ikon('grid', 34)}<div class="lab">Cluster<small>{escape(model['algoritma'])}</small></div><div class="val">{K}</div></div>
+          <div class="stat-row">{ikon('lapisan', 34)}<div class="lab">Komponen LSA<small>Truncated SVD + L2</small></div><div class="val">{n_komponen}</div></div>
+          <div class="stat-row">{ikon('tabung', 34)}<div class="lab">Diuji<small>algoritma + skenario</small></div><div class="val">{n_algo} + {n_sken}</div></div>
+        </div>""")
 
-    st.markdown(f"""
-    <div class="banner">
-      <div class="banner-scene">{pemandangan(w=96, h=26, seed=11, tema='hijau', gunung=True, pohon=7, awan=3)}</div>
-      <div class="banner-quote"><span class="q">“</span>Setiap ulasan adalah satu blok cerita pemain.
-        <small>Disusun bersama, blok-blok itu membentuk peta pengalaman pemain Roblox.</small></div>
-    </div>""", unsafe_allow_html=True)
+    html('<div style="height:26px"></div>')
+    with st.container(key='panel_distribusi'):
+        judul_panel('Distribusi Cluster!', 'grid')
+        kiri, kanan = st.columns([1.65, 1], gap='medium')
+        with kiri:
+            dasar = alt.Chart(dist).encode(
+                y=alt.Y('label:N', sort=urutan, title=None, axis=alt.Axis(labelLimit=420, labelFontSize=13, labelPadding=10,
+                                                                          ticks=False, domain=False)),
+                x=alt.X('jumlah:Q', title='Jumlah ulasan', axis=alt.Axis(grid=True, tickCount=5, labelExpr=RIBU_LABEL),
+                        scale=alt.Scale(domain=[0, dist['jumlah'].max() * 1.32])))
+            batang = dasar.mark_bar(cornerRadius=8, height=26, stroke=NAVY, strokeWidth=2.5).encode(
+                color=alt.Color('cluster:N', scale=SKALA_CLUSTER, legend=None),
+                tooltip=[alt.Tooltip('nama_cluster:N', title='Cluster'), alt.Tooltip('jumlah:Q', title='Jumlah', format=','),
+                         alt.Tooltip('persen:Q', title='Persentase (%)', format='.1f'),
+                         alt.Tooltip('rating_rata2:Q', title='Rating rata-rata', format='.2f')])
+            teks = dasar.mark_text(align='left', dx=8, color=NAVY, fontSize=13, fontWeight=700).encode(text='teks:N')
+            st.altair_chart((batang + teks).properties(height=K * 52 + 20), width='stretch')
+        with kanan:
+            rating = alt.Chart(dist).mark_circle(size=300, opacity=1, stroke=NAVY, strokeWidth=2.5).encode(
+                x=alt.X('rating_rata2:Q', title='Rating rata-rata (1–5)', scale=alt.Scale(domain=[1, 5])),
+                y=alt.Y('kode:N', sort=urutan_kode, title=None, axis=alt.Axis(ticks=False, domain=False, labelPadding=8,
+                                                                              labelFontSize=13)),
+                color=alt.Color('cluster:N', scale=SKALA_CLUSTER, legend=None),
+                tooltip=[alt.Tooltip('nama_cluster:N', title='Cluster'), alt.Tooltip('rating_rata2:Q', title='Rating', format='.2f'),
+                         alt.Tooltip('persen_rating_1_2:Q', title='Rating 1–2 (%)', format='.1f')])
+            garis = alt.Chart(dist.assign(awal=1.0)).mark_rule(color=NAVY, strokeWidth=3, opacity=.35).encode(
+                x='awal:Q', x2='rating_rata2:Q', y=alt.Y('kode:N', sort=urutan_kode))
+            nilai = rating.mark_text(dy=-19, color=NAVY, fontSize=12, fontWeight=700).encode(
+                text=alt.Text('rating_rata2:Q', format='.2f'))
+            st.altair_chart((garis + rating + nilai).properties(height=K * 52 + 20), width='stretch')
+        html('<div class="note note-panel">Kiri: jumlah ulasan dan persentase. Kanan: rata-rata rating bintang tiap cluster '
+             '(C = nomor cluster). Rating berasal dari ulasan asli, bukan input model.</div>')
 
 
 # ===========================================================================
-# TAB 2 — CLUSTER INSIGHTS: kartu enam cluster + penjelajah ulasan
+# TAB 2 — CLUSTER INSIGHTS
 # ===========================================================================
 with tab_clusters:
-    section('Cluster Intelligence', 'Eksplorasi Enam Cluster',
-            'Kata kunci = rata-rata bobot TF-IDF tertinggi di cluster. Contoh ulasan = ulasan asli yang paling dekat '
-            'ke pusat (centroid) cluster. Interpretasi disusun dari kata kunci dan contoh ulasan.')
+    html('<div style="height:6px"></div>')
+    with st.container(key='panel_intro_cluster'):
+        judul_panel('Eksplorasi 6 Cluster!', 'bintang')
+        html('<div class="note note-panel">Kata kunci = rata-rata bobot TF-IDF tertinggi di cluster. Contoh ulasan = ulasan asli '
+             'yang paling dekat ke pusat (centroid) cluster. Interpretasi disusun dari kata kunci dan contoh ulasan.</div>')
+    html('<div style="height:18px"></div>')
+
     kartu = []
     for _, r in dist.sort_values('cluster').iterrows():
         c = int(r.cluster)
         acc = AKSEN_CLUSTER[c % len(AKSEN_CLUSTER)]
-        ikon, tema = GAYA_CLUSTER.get(r.nama_cluster, ('blok', 'hijau'))
-        tile = pemandangan(w=40, h=14, seed=20 + c, tema=tema, gunung=(c % 2 == 0), air=(tema == 'danau'), pohon=3, awan=2)
         chips = ''.join(f'<span class="chip">{escape(w)}</span>' for w in KATA[c][:8])
         quotes = ''.join(f'<div class="quote">“{escape(str(ulasan.at[i, "original_text"])[:170])}'
                          f'{"…" if len(str(ulasan.at[i, "original_text"])) > 170 else ""}”</div>' for i in WAKIL[c])
         interp = escape(INTERPRETASI.get(r.nama_cluster, 'Interpretasi belum ditulis untuk nama cluster ini.'))
         kartu.append(f"""
         <div class="ccard" style="--acc:{acc}">
-          <div class="ctile">{tile}<div class="ikon">{ikon_pixel(ikon, 30)}</div><span class="no">C{c}</span></div>
-          <div class="cbody">
-            <div class="cname">{escape(r.nama_cluster)}</div>
-            <div class="cstats">
-              <div class="cstat"><b>{ribu(r.jumlah)}</b><span>ulasan</span></div>
-              <div class="cstat"><b>{r.persen:.1f}%</b><span>dari total</span></div>
-              <div class="cstat"><b>{r.rating_rata2:.2f}</b><span>rating</span></div>
-              <div class="cstat"><b>{r.persen_rating_1_2:.0f}%</b><span>rating 1–2</span></div>
-            </div>
-            <div class="cinterp">{interp}</div>
+          <div class="chead"><div class="ik">{ikon(IKON_NAMA.get(r.nama_cluster, 'grid'), 32)}</div>
+            <div><div class="no outline-tipis">CLUSTER C{c}</div><div class="nm outline-tipis">{escape(r.nama_cluster)}</div></div></div>
+          <div class="inner">
+            <div class="barlab"><span>Porsi ulasan</span><span>{ribu(r.jumlah)} ulasan</span></div>
+            {bar(r.persen * 100 / dist['persen'].max(), f'{r.persen:.1f}%', kecil=True)}
+            <div class="barlab"><span>Rating rata-rata</span><span>{r.persen_rating_1_2:.0f}% rating 1–2</span></div>
+            {bar((r.rating_rata2 - 1) * 25, f'{r.rating_rata2:.2f} / 5', kecil=True, warna='kuning')}
+            <div class="mini-lab">Interpretasi</div><div class="cinterp">{interp}</div>
             <div class="mini-lab">Kata kunci dominan</div><div class="chips">{chips}</div>
             <div class="mini-lab">Contoh ulasan</div>{quotes}
           </div>
         </div>""")
-    st.markdown('<div class="cgrid">' + ''.join(kartu) + '</div>', unsafe_allow_html=True)
+    html('<div class="cgrid">' + ''.join(kartu) + '</div>')
+    html('<div class="note note-panel" style="margin-top:12px">Bar porsi ulasan dibandingkan dengan cluster terbesar. '
+         'Bar rating memakai skala 1–5.</div>')
 
-    section_tengah('JELAJAHI ULASAN')
-    j1, j2 = st.columns([1, 1.3])
-    with j1:
-        c_pilih = st.selectbox('Cluster', list(NAMA), format_func=lambda c: f'C{c} · {NAMA[c]}', key='jelajah_cluster')
-    with j2:
-        cari = st.text_input('Cari kata (opsional)', placeholder='mis. robux, fish it, login', key='jelajah_cari')
-    anggota = ulasan[ulasan['cluster'] == c_pilih]
-    if cari:
-        anggota = anggota[anggota['original_text'].str.contains(cari, case=False, regex=False)]
-    st.caption(f'{ribu(len(anggota))} ulasan cocok · menampilkan maksimal 20 ulasan acak')
-    st.dataframe(anggota[['score', 'original_text']].sample(min(20, len(anggota)), random_state=0)
-                 .rename(columns={'score': 'Rating', 'original_text': 'Ulasan asli'}),
-                 hide_index=True, width='stretch',
-                 column_config={'Rating': st.column_config.NumberColumn(width=80, format='%d ★'),
-                                'Ulasan asli': st.column_config.TextColumn(width='large')})
+    html('<div style="height:24px"></div>')
+    with st.container(key='panel_jelajah'):
+        judul_panel('Jelajahi Ulasan!', 'chat')
+        j1, j2 = st.columns([1, 1.3])
+        with j1:
+            c_pilih = st.selectbox('Cluster', list(NAMA), format_func=lambda c: f'C{c} · {NAMA[c]}', key='jelajah_cluster')
+        with j2:
+            cari = st.text_input('Cari kata (opsional)', placeholder='mis. robux, fish it, login', key='jelajah_cari')
+        anggota = ulasan[ulasan['cluster'] == c_pilih]
+        if cari:
+            anggota = anggota[anggota['original_text'].str.contains(cari, case=False, regex=False)]
+        st.caption(f'{ribu(len(anggota))} ulasan cocok · menampilkan maksimal 20 ulasan acak')
+        st.dataframe(anggota[['score', 'original_text']].sample(min(20, len(anggota)), random_state=0)
+                     .rename(columns={'score': 'Rating', 'original_text': 'Ulasan asli'}),
+                     hide_index=True, width='stretch',
+                     column_config={'Rating': st.column_config.NumberColumn(width=80, format='%d ★'),
+                                    'Ulasan asli': st.column_config.TextColumn(width='large')})
 
 
 # ===========================================================================
 # TAB 3 — PREDICTION LAB
 # ===========================================================================
 with tab_prediction:
-    section('Review Prediction Lab', 'Coba Model',
-            'Ulasan baru diproses dengan pipeline preprocessing yang sama, diubah ke TF-IDF dan ruang LSA, lalu '
-            'ditetapkan ke centroid terdekat dari model K-Means yang tersimpan.')
     contoh = ['tolong kembalikan robux saya, item avatar yang aku beli dihapus',
               'game nya seru banget bisa mabar sama teman, apalagi fish it',
               'sering ngelag padahal wifi lancar', 'banyak bug tolong diperbaiki min']
-
-    lab_kiri, lab_kanan = st.columns([1, 1.15], gap='large')
+    html('<div style="height:6px"></div>')
+    lab_kiri, lab_kanan = st.columns([1, 1.1], gap='large')
     with lab_kiri:
-        def isi_contoh():
-            # Memilih contoh langsung mengisi kotak ulasan (widget ber-key harus diisi lewat session_state)
-            v = st.session_state['contoh']
-            st.session_state['input_ulasan'] = '' if v == '(tulis sendiri)' else v
+        with st.container(key='panel_input'):
+            judul_panel('Coba Model!', 'tabung')
+            html('<div class="note note-panel">Ulasan diproses dengan pipeline yang sama, diubah ke TF-IDF dan ruang LSA, lalu '
+                 'ditetapkan ke centroid terdekat model K-Means yang tersimpan.</div>')
 
-        st.selectbox('Contoh ulasan', ['(tulis sendiri)'] + contoh, key='contoh', on_change=isi_contoh)
-        teks = st.text_area('Ulasan', height=140, placeholder='Tulis ulasan Roblox di sini…', key='input_ulasan')
-        if st.button('Predict Cluster  →', type='primary', width='stretch'):
-            st.session_state['hasil_prediksi'] = prediksi(teks, model, pp) if teks.strip() else None
+            def isi_contoh():
+                # Memilih contoh langsung mengisi kotak ulasan (widget ber-key harus diisi lewat session_state)
+                v = st.session_state['contoh']
+                st.session_state['input_ulasan'] = '' if v == '(tulis sendiri)' else v
+
+            st.selectbox('Contoh ulasan', ['(tulis sendiri)'] + contoh, key='contoh', on_change=isi_contoh)
+            teks = st.text_area('Ulasan', height=140, placeholder='Tulis ulasan Roblox di sini…', key='input_ulasan')
+            if st.button('Predict Cluster!', type='primary', width='stretch'):
+                st.session_state['hasil_prediksi'] = prediksi(teks, model, pp) if teks.strip() else None
 
     with lab_kanan:
         h = st.session_state.get('hasil_prediksi')
         if not h:
-            st.markdown(f'<div class="placeholder">{ikon_pixel("blok", 40)}<br><br>Hasil prediksi akan tampil di sini.<br>'
-                        'Pilih contoh atau tulis ulasan, lalu klik <b>Predict Cluster</b>.</div>', unsafe_allow_html=True)
+            html(f'<div class="placeholder">{ikon("tabung", 56)}<br><br>Hasil prediksi akan tampil di sini.<br>'
+                 'Pilih contoh atau tulis ulasan, lalu klik <b>Predict Cluster!</b></div>')
         elif h['cluster'] == -1:
-            st.markdown(f'<div class="result"><div class="result-no">TIDAK DIKENALI</div>'
-                        f'<div class="result-name">Tidak ada kata yang dikenali model</div><br>'
-                        f'<div class="mini-lab">Setelah preprocessing</div><div class="mono">{escape(h["bersih"]) or "(kosong)"}</div>'
-                        f'<div class="note" style="margin-top:10px">Coba tulis ulasan yang lebih spesifik.</div></div>',
-                        unsafe_allow_html=True)
+            html(f"""
+            <div class="popup">
+              <div class="ptitle-pink"><span class="ptitle outline" style="margin:0">Hasil Prediksi</span></div>
+              <div class="hasil-nama outline">Tidak dikenali</div>
+              <div class="mini-lab">Setelah preprocessing</div><div class="mono">{escape(h['bersih']) or '(kosong)'}</div>
+              <div class="warn">Tidak ada kata yang dikenali model. Coba tulis ulasan yang lebih spesifik.</div>
+            </div>""")
         else:
             peringatan = '' if pp.cukup_panjang(h['bersih']) else (
                 f'<div class="warn">Hanya {len(h["bersih"].split())} token setelah preprocessing '
                 f'(data latih minimal {pp.min_token}), jadi hasil kurang andal.</div>')
             chips = ''.join(f'<span class="chip">{escape(w)}</span>' for w in KATA[h['cluster']][:8])
-            ikon = GAYA_CLUSTER.get(h['nama'], ('blok', ''))[0]
-            st.markdown(f"""
-            <div class="result">
-              <div class="result-head">{ikon_pixel(ikon, 46)}
-                <div><div class="result-no">PREDIKSI · CLUSTER C{h['cluster']}</div>
-                <div class="result-name">{escape(h['nama'])}</div></div></div>
-              <div class="mini-lab" style="margin-top:16px">Setelah preprocessing</div><div class="mono">{escape(h['bersih'])}</div>
+            acc = AKSEN_CLUSTER[h['cluster'] % len(AKSEN_CLUSTER)]
+            html(f"""
+            <div class="popup">
+              <div class="ptitle-pink">{ikon(IKON_NAMA.get(h['nama'], 'grid'), 34)}
+                <span class="ptitle outline" style="margin:0">Hasil Prediksi</span></div>
+              <div class="chead" style="--acc:{acc}"><div class="ik">{ikon(IKON_NAMA.get(h['nama'], 'grid'), 32)}</div>
+                <div><div class="no outline-tipis">CLUSTER C{h['cluster']}</div>
+                <div class="nm outline-tipis" style="font-size:1.35rem">{escape(h['nama'])}</div></div></div>
+              <div class="mini-lab">Setelah preprocessing</div><div class="mono">{escape(h['bersih'])}</div>
               {peringatan}
-              <div class="mini-lab" style="margin-top:14px">Kata kunci cluster</div><div class="chips">{chips}</div>
-            </div>""", unsafe_allow_html=True)
+              <div class="mini-lab">Kata kunci cluster</div><div class="chips">{chips}</div>
+            </div>""")
             jarak_df = pd.DataFrame({'label': [f'C{c} · {NAMA[c]}' for c in range(K)], 'jarak': h['jarak'],
                                      'terpilih': [c == h['cluster'] for c in range(K)]})
-            st.markdown('<div class="mini-lab" style="margin-top:20px">Jarak ke setiap cluster</div>', unsafe_allow_html=True)
-            grafik_jarak = alt.Chart(jarak_df).mark_bar(cornerRadiusEnd=6, height=18).encode(
+            html('<div style="height:14px"></div>')
+            grafik_jarak = alt.Chart(jarak_df).mark_bar(cornerRadius=6, height=18, stroke=NAVY, strokeWidth=2).encode(
                 y=alt.Y('label:N', sort=alt.EncodingSortField('jarak', order='ascending'), title=None,
-                        axis=alt.Axis(labelLimit=360, labelColor=TEKS, ticks=False, domain=False)),
+                        axis=alt.Axis(labelLimit=360, ticks=False, domain=False)),
                 x=alt.X('jarak:Q', title='Jarak ke centroid (makin kecil makin dekat)'),
-                color=alt.condition('datum.terpilih', alt.value(HIJAU), alt.value('#D9CCBA')),
+                color=alt.condition('datum.terpilih', alt.value(HIJAU), alt.value('#CFE6F3')),
                 tooltip=[alt.Tooltip('label:N', title='Cluster'), alt.Tooltip('jarak:Q', title='Jarak', format='.3f')])
-            st.altair_chart(grafik_jarak.properties(height=K * 40 + 10), width='stretch')
+            st.altair_chart(grafik_jarak.properties(height=K * 40 + 10, title='Jarak ke setiap cluster'), width='stretch')
 
-    section_tengah('PREDIKSI BANYAK ULASAN (CSV)')
-    st.markdown('<div class="note">Unggah file CSV dengan satu kolom teks ulasan. Setiap baris diprediksi dengan model '
-                'yang sama, lalu hasilnya bisa diunduh.</div>', unsafe_allow_html=True)
-    berkas = st.file_uploader('File CSV', type='csv', label_visibility='collapsed')
-    if berkas is not None:
-        df_in = pd.read_csv(berkas)
-        u1, u2 = st.columns([1.4, 1])
-        with u1:
-            kolom = st.selectbox('Kolom teks ulasan', df_in.columns,
-                                 index=list(df_in.columns).index('original_text') if 'original_text' in df_in else 0)
-        with u2:
-            st.write('')
-            jalan = st.button('Prediksi semua', type='primary', width='stretch')
-        if jalan:
-            with st.spinner(f'Memproses {len(df_in):,} ulasan…'):
-                hasil = [prediksi(t, model, pp) for t in df_in[kolom].astype(str)]
-            st.session_state['hasil_csv'] = df_in.assign(teks_bersih=[x['bersih'] for x in hasil],
-                                                         cluster=[x['cluster'] for x in hasil],
-                                                         nama_cluster=[x['nama'] for x in hasil])
-            st.session_state['kolom_csv'] = kolom
-        df_out = st.session_state.get('hasil_csv')
-        if df_out is not None and st.session_state.get('kolom_csv') in df_out:
-            hitung = df_out['nama_cluster'].value_counts().rename_axis('nama_cluster').reset_index(name='jumlah')
-            st.altair_chart(alt.Chart(hitung).mark_bar(cornerRadiusEnd=6, height=20, color=HIJAU).encode(
-                y=alt.Y('nama_cluster:N', sort='-x', title=None, axis=alt.Axis(labelLimit=380, labelColor=TEKS, ticks=False)),
-                x=alt.X('jumlah:Q', title='Jumlah ulasan'), tooltip=['nama_cluster', 'jumlah'])
-                .properties(height=len(hitung) * 34 + 20), width='stretch')
-            st.dataframe(df_out[[st.session_state['kolom_csv'], 'teks_bersih', 'nama_cluster']], hide_index=True, width='stretch')
-            st.download_button('Download hasil prediksi (CSV)', df_out.to_csv(index=False).encode('utf-8'),
-                               'hasil_prediksi_cluster.csv', 'text/csv')
+    html('<div style="height:24px"></div>')
+    with st.container(key='panel_csv'):
+        judul_panel('Prediksi Banyak Ulasan (CSV)', 'dokumen')
+        html('<div class="note note-panel">Unggah file CSV dengan satu kolom teks ulasan. Setiap baris diprediksi dengan model '
+             'yang sama, lalu hasilnya bisa diunduh.</div>')
+        berkas = st.file_uploader('File CSV', type='csv', label_visibility='collapsed')
+        if berkas is not None:
+            df_in = pd.read_csv(berkas)
+            u1, u2 = st.columns([1.4, 1])
+            with u1:
+                kolom = st.selectbox('Kolom teks ulasan', df_in.columns,
+                                     index=list(df_in.columns).index('original_text') if 'original_text' in df_in else 0)
+            with u2:
+                st.write('')
+                jalan = st.button('Prediksi semua', type='primary', width='stretch')
+            if jalan:
+                with st.spinner(f'Memproses {len(df_in):,} ulasan…'):
+                    hasil = [prediksi(t, model, pp) for t in df_in[kolom].astype(str)]
+                st.session_state['hasil_csv'] = df_in.assign(teks_bersih=[x['bersih'] for x in hasil],
+                                                             cluster=[x['cluster'] for x in hasil],
+                                                             nama_cluster=[x['nama'] for x in hasil])
+                st.session_state['kolom_csv'] = kolom
+            df_out = st.session_state.get('hasil_csv')
+            if df_out is not None and st.session_state.get('kolom_csv') in df_out:
+                hitung = df_out['nama_cluster'].value_counts().rename_axis('nama_cluster').reset_index(name='jumlah')
+                st.altair_chart(alt.Chart(hitung).mark_bar(cornerRadius=6, height=20, color=HIJAU, stroke=NAVY, strokeWidth=2).encode(
+                    y=alt.Y('nama_cluster:N', sort='-x', title=None, axis=alt.Axis(labelLimit=380, ticks=False)),
+                    x=alt.X('jumlah:Q', title='Jumlah ulasan'), tooltip=['nama_cluster', 'jumlah'])
+                    .properties(height=len(hitung) * 34 + 20), width='stretch')
+                st.dataframe(df_out[[st.session_state['kolom_csv'], 'teks_bersih', 'nama_cluster']], hide_index=True, width='stretch')
+                st.download_button('Download hasil prediksi (CSV)', df_out.to_csv(index=False).encode('utf-8'),
+                                   'hasil_prediksi_cluster.csv', 'text/csv')
 
 
 # ===========================================================================
@@ -772,95 +700,99 @@ def grafik_perbandingan(df, judul_sumbu, sorot):
     d = d.melt(id_vars=judul_sumbu, var_name='Metrik', value_name='Nilai')
     d['dipilih'] = d[judul_sumbu] == sorot
     dasar = alt.Chart(d).encode(
-        y=alt.Y(f'{judul_sumbu}:N', title=None, sort=list(df.index), axis=alt.Axis(labelLimit=200, labelColor=TEKS, ticks=False)),
+        y=alt.Y(f'{judul_sumbu}:N', title=None, sort=list(df.index), axis=alt.Axis(labelLimit=200, ticks=False)),
         x=alt.X('Nilai:Q', title=None))
-    batang = dasar.mark_bar(cornerRadiusEnd=5, height=14).encode(
-        color=alt.condition('datum.dipilih', alt.value(HIJAU), alt.value('#D9CCBA')),
+    batang = dasar.mark_bar(cornerRadius=5, height=15, stroke=NAVY, strokeWidth=1.5).encode(
+        color=alt.condition('datum.dipilih', alt.value(HIJAU), alt.value('#BFE3F5')),
         tooltip=[judul_sumbu, 'Metrik', alt.Tooltip('Nilai:Q', format='.3f')])
-    label = dasar.mark_text(align='left', dx=4, color=TEKS_2, fontSize=10, font=MONO).encode(
+    label = dasar.mark_text(align='left', dx=4, color=NAVY, fontSize=11, fontWeight=700).encode(
         text=alt.Text('Nilai:Q', format='.3f'))
-    return (batang + label).properties(width=260, height=len(df) * 26 + 10).facet(
+    return (batang + label).properties(width=245, height=len(df) * 27 + 10).facet(
         facet=alt.Facet('Metrik:N', sort=metrik, title=None), columns=3).resolve_scale(x='independent')
 
 
 with tab_evaluation:
-    section('Model Evaluation Center', 'Evaluasi Model',
-            'Semua nilai berasal dari notebook penelitian (file evaluasi di folder data/), tidak dihitung ulang di aplikasi.')
-    st.markdown("""
-    <div class="mgrid">
-     <div class="mcard"><b>Silhouette</b><span class="dir">↑ TINGGI</span><p>Seberapa jelas ulasan terpisah dari cluster lain (cosine).</p></div>
-     <div class="mcard"><b>Davies-Bouldin</b><span class="dir">↓ RENDAH</span><p>Rasio sebaran di dalam cluster terhadap jarak antar cluster.</p></div>
-     <div class="mcard"><b>Calinski-Harabasz</b><span class="dir">↑ TINGGI</span><p>Rasio variasi antar cluster terhadap variasi di dalam cluster.</p></div>
-     <div class="mcard"><b>Coherence NPMI</b><span class="dir">↑ TINGGI</span><p>Apakah kata kunci cluster memang sering muncul bersama dalam satu ulasan.</p></div>
-     <div class="mcard"><b>Stabilitas ARI</b><span class="dir">→ MENDEKATI 1</span><p>Konsistensi hasil K-Means antar 5 seed berbeda.</p></div>
-    </div>
-    <div class="note">Pada teks ulasan yang pendek, silhouette umumnya kecil. Karena itu keputusan tidak bergantung pada satu metrik saja.</div>
-    """, unsafe_allow_html=True)
+    html('<div style="height:6px"></div>')
+    with st.container(key='panel_metrik'):
+        judul_panel('Evaluasi Model!', 'trofi')
+        html("""
+        <div class="mgrid">
+         <div class="mcard"><b>Silhouette</b><br><span class="dir">↑ TINGGI</span><p>Seberapa jelas ulasan terpisah dari cluster lain (cosine).</p></div>
+         <div class="mcard"><b>Davies-Bouldin</b><br><span class="dir">↓ RENDAH</span><p>Rasio sebaran di dalam cluster terhadap jarak antar cluster.</p></div>
+         <div class="mcard"><b>Calinski-Harabasz</b><br><span class="dir">↑ TINGGI</span><p>Rasio variasi antar cluster terhadap variasi di dalam cluster.</p></div>
+         <div class="mcard"><b>Coherence NPMI</b><br><span class="dir">↑ TINGGI</span><p>Apakah kata kunci cluster memang sering muncul bersama dalam satu ulasan.</p></div>
+         <div class="mcard"><b>Stabilitas ARI</b><br><span class="dir">→ MENDEKATI 1</span><p>Konsistensi hasil K-Means antar 5 seed berbeda.</p></div>
+        </div>
+        <div class="note note-panel">Semua nilai berasal dari notebook penelitian (folder data/), tidak dihitung ulang di aplikasi.
+        Pada teks ulasan yang pendek, silhouette umumnya kecil, sehingga keputusan tidak bergantung pada satu metrik saja.</div>""")
 
-    st.markdown('<div class="sub-title">Pemilihan jumlah cluster (k)</div>'
-                f'<div class="note">K-Means dicoba untuk k = 2–12. Dipilih k terkecil ≥ 3 dengan cluster terbesar ≤ 40% '
-                f'dokumen, yaitu <b style="color:{HIJAU_TUA}">k = {K}</b> (garis putus-putus).</div>', unsafe_allow_html=True)
-    ek = evaluasi['k'].reset_index()
-    metrik_k = ['Silhouette', 'Davies-Bouldin', 'Calinski-Harabasz', 'Coherence NPMI', 'Stabilitas (ARI)', 'Cluster terbesar (%)']
-    panjang = ek.melt(id_vars='k', value_vars=[m for m in metrik_k if m in ek], var_name='Metrik', value_name='Nilai')
-    dasar_k = alt.Chart(panjang)
-    garis_k = dasar_k.mark_line(color=HIJAU, strokeWidth=3, point=alt.OverlayMarkDef(color=COKELAT, size=45, shape='square')).encode(
-        x=alt.X('k:O', title='k', axis=alt.Axis(labelAngle=0)), y=alt.Y('Nilai:Q', title=None, scale=alt.Scale(zero=False)),
-        tooltip=['Metrik', 'k', alt.Tooltip('Nilai:Q', format='.3f')])
-    aturan = dasar_k.transform_filter(f'datum.k == {K}').mark_rule(color=COKELAT, strokeDash=[5, 4], strokeWidth=1.8).encode(x='k:O')
-    grafik_k = alt.layer(garis_k, aturan).properties(width=290, height=170).facet(
-        facet=alt.Facet('Metrik:N', sort=metrik_k, title=None), columns=3).resolve_scale(y='independent')
-    st.altair_chart(grafik_k, width='content')
-    with st.expander('Tabel lengkap pemilihan k'):
-        st.dataframe(evaluasi['k'].round(3), width='stretch')
+    html('<div style="height:24px"></div>')
+    with st.container(key='panel_k'):
+        judul_panel('Pemilihan Jumlah Cluster (k)', 'grid')
+        html(f'<div class="note note-panel">K-Means dicoba untuk k = 2–12. Dipilih k terkecil ≥ 3 dengan cluster terbesar ≤ 40% '
+             f'dokumen, yaitu <b>k = {K}</b> (garis putus-putus merah muda).</div>')
+        ek = evaluasi['k'].reset_index()
+        metrik_k = ['Silhouette', 'Davies-Bouldin', 'Calinski-Harabasz', 'Coherence NPMI', 'Stabilitas (ARI)', 'Cluster terbesar (%)']
+        panjang = ek.melt(id_vars='k', value_vars=[m for m in metrik_k if m in ek], var_name='Metrik', value_name='Nilai')
+        dasar_k = alt.Chart(panjang)
+        garis_k = dasar_k.mark_line(color=BIRU, strokeWidth=3.5, point=alt.OverlayMarkDef(color=KUNING, size=70, stroke=NAVY, strokeWidth=2)).encode(
+            x=alt.X('k:O', title='k', axis=alt.Axis(labelAngle=0)), y=alt.Y('Nilai:Q', title=None, scale=alt.Scale(zero=False)),
+            tooltip=['Metrik', 'k', alt.Tooltip('Nilai:Q', format='.3f')])
+        aturan = dasar_k.transform_filter(f'datum.k == {K}').mark_rule(color=PINK, strokeDash=[6, 4], strokeWidth=2.5).encode(x='k:O')
+        grafik_k = alt.layer(garis_k, aturan).properties(width=280, height=170).facet(
+            facet=alt.Facet('Metrik:N', sort=metrik_k, title=None), columns=3).resolve_scale(y='independent')
+        st.altair_chart(grafik_k, width='content')
+        with st.expander('Tabel lengkap pemilihan k'):
+            st.dataframe(evaluasi['k'].round(3), width='stretch')
 
-    st.markdown('<div class="sub-title">Perbandingan algoritma</div>'
-                f'<div class="note">Ketiga algoritma memakai k = {K}. Silhouette, Davies-Bouldin, dan Calinski-Harabasz dihitung '
-                'di ruang LSA yang dioptimasi K-Means, sehingga cenderung menguntungkan K-Means. Coherence NPMI dan ukuran '
-                'cluster terbesar lebih adil untuk membandingkan. Batang hijau = algoritma terpilih.</div>', unsafe_allow_html=True)
-    st.altair_chart(grafik_perbandingan(evaluasi['algoritma'], 'Algoritma', model['algoritma']), width='content')
+    html('<div style="height:24px"></div>')
+    with st.container(key='panel_algoritma'):
+        judul_panel('Perbandingan Algoritma', 'tabung')
+        html(f'<div class="note note-panel">Ketiga algoritma memakai k = {K}. Silhouette, Davies-Bouldin, dan Calinski-Harabasz '
+             'dihitung di ruang LSA yang dioptimasi K-Means, sehingga cenderung menguntungkan K-Means. Coherence NPMI dan ukuran '
+             'cluster terbesar lebih adil untuk membandingkan. Batang hijau = algoritma terpilih.</div>')
+        st.altair_chart(grafik_perbandingan(evaluasi['algoritma'], 'Algoritma', model['algoritma']), width='content')
 
-    st.markdown('<div class="sub-title">Perbandingan skenario preprocessing & representasi</div>'
-                f'<div class="note">K-Means k = {K} pada setiap representasi. Nilai antar skenario hanya indikasi, karena ruang '
-                'fitur dan kosakatanya berbeda. Batang hijau = representasi utama (TF-IDF unigram + bigram).</div>',
-                unsafe_allow_html=True)
-    st.altair_chart(grafik_perbandingan(evaluasi['skenario'], 'Skenario', 'tfidf_unigram_bigram'), width='content')
-    with st.expander('Tabel perbandingan algoritma & skenario'):
-        st.dataframe(evaluasi['algoritma'].round(3), width='stretch')
-        st.dataframe(evaluasi['skenario'].round(3), width='stretch')
+    html('<div style="height:24px"></div>')
+    with st.container(key='panel_skenario'):
+        judul_panel('Perbandingan Skenario', 'lapisan')
+        html(f'<div class="note note-panel">K-Means k = {K} pada setiap representasi. Nilai antar skenario hanya indikasi, karena '
+             'ruang fitur dan kosakatanya berbeda. Batang hijau = representasi utama (TF-IDF unigram + bigram).</div>')
+        st.altair_chart(grafik_perbandingan(evaluasi['skenario'], 'Skenario', 'tfidf_unigram_bigram'), width='content')
+        with st.expander('Tabel perbandingan algoritma & skenario'):
+            st.dataframe(evaluasi['algoritma'].round(3), width='stretch')
+            st.dataframe(evaluasi['skenario'].round(3), width='stretch')
 
-    st.markdown('<div class="sub-title">Analisis tambahan: cluster vs Aspect bawaan dataset</div>'
-                '<div class="note">Persentase ulasan di tiap cluster yang memiliki Aspect tersebut (satu ulasan bisa punya '
-                'lebih dari satu Aspect). Aspect tidak dipakai saat clustering; hanya pembanding setelahnya.</div>',
-                unsafe_allow_html=True)
-    nama_idx = evaluasi['aspect'].index.name or 'index'
-    asp = evaluasi['aspect'].reset_index().melt(id_vars=nama_idx, var_name='Aspect', value_name='Persen')
-    asp = asp.rename(columns={nama_idx: 'Cluster'})
-    panas = alt.Chart(asp).encode(
-        x=alt.X('Aspect:N', title=None, axis=alt.Axis(labelAngle=0, labelColor=TEKS, orient='top', ticks=False, domain=False)),
-        y=alt.Y('Cluster:N', title=None, axis=alt.Axis(labelLimit=360, labelColor=TEKS, ticks=False, domain=False)))
-    kotak = panas.mark_rect(cornerRadius=6, stroke=LATAR, strokeWidth=4).encode(
-        color=alt.Color('Persen:Q', scale=alt.Scale(range=['#F3ECE1', '#CFE5C4', '#8CCB6E', HIJAU_TUA]), legend=None),
-        tooltip=['Cluster', 'Aspect', alt.Tooltip('Persen:Q', format='.1f')])
-    angka = panas.mark_text(font=MONO, fontSize=12).encode(
-        text=alt.Text('Persen:Q', format='.1f'),
-        color=alt.condition('datum.Persen > 65', alt.value('#FFFFFF'), alt.value(TEKS)))
-    st.altair_chart((kotak + angka).properties(height=len(evaluasi['aspect']) * 44 + 30), width='stretch')
+    html('<div style="height:24px"></div>')
+    with st.container(key='panel_aspect'):
+        judul_panel('Cluster vs Aspect', 'chat')
+        html('<div class="note note-panel">Persentase ulasan di tiap cluster yang memiliki Aspect tersebut (satu ulasan bisa punya '
+             'lebih dari satu Aspect). Aspect tidak dipakai saat clustering; hanya pembanding setelahnya.</div>')
+        nama_idx = evaluasi['aspect'].index.name or 'index'
+        asp = evaluasi['aspect'].reset_index().melt(id_vars=nama_idx, var_name='Aspect', value_name='Persen')
+        asp = asp.rename(columns={nama_idx: 'Cluster'})
+        panas = alt.Chart(asp).encode(
+            x=alt.X('Aspect:N', title=None, axis=alt.Axis(labelAngle=0, orient='top', ticks=False, domain=False)),
+            y=alt.Y('Cluster:N', title=None, axis=alt.Axis(labelLimit=360, ticks=False, domain=False)))
+        kotak = panas.mark_rect(cornerRadius=8, stroke=NAVY, strokeWidth=2).encode(
+            color=alt.Color('Persen:Q', scale=alt.Scale(range=['#EAF7FF', '#9EDCF7', CYAN, '#1C7FC2']), legend=None),
+            tooltip=['Cluster', 'Aspect', alt.Tooltip('Persen:Q', format='.1f')])
+        angka = panas.mark_text(fontSize=13, fontWeight=700).encode(
+            text=alt.Text('Persen:Q', format='.1f'),
+            color=alt.condition('datum.Persen > 65', alt.value('#FFFFFF'), alt.value(NAVY)))
+        st.altair_chart((kotak + angka).properties(height=len(evaluasi['aspect']) * 46 + 30), width='stretch')
 
 
 # ===========================================================================
 # FOOTER 
 # ===========================================================================
-swatch = ''.join(f'<span style="background:{w}" title="{w}"></span>' for w in [HIJAU, COKELAT, KREM, LANGIT, PUTIH])
-st.markdown(f"""
-<div class="footer-wrap">
-  {strip_rumput()}
-  <div class="footer">
-    <div><div class="mini-lab">Final Project</div><b>Text Mining — Kelompok 9</b><br>
-      Program Studi Sains Data<br>Departemen Statistika, ITS</div>
-    <div><div class="mini-lab">Dataset</div><a href="https://zenodo.org/records/17982361" target="_blank">Roblox App Reviews
-      for Aspect-Based Sentiment Analysis</a> (Zenodo)<br>Lisensi data: CC BY 4.0</div>
-    <div><div class="mini-lab">Model</div>TF-IDF unigram + bigram<br>LSA {n_komponen} komponen + {escape(model['algoritma'])} (k = {K})
-      <div class="swatches">{swatch}</div></div>
-  </div>
-</div>""", unsafe_allow_html=True)
+html(f"""
+<div class="panel footer">
+  <div class="inner inner-putih"><div class="mini-lab" style="margin-top:0">Final Project</div>
+    <div><b>Text Mining — Kelompok 9</b><br>Program Studi Sains Data<br>Departemen Statistika, ITS</div></div>
+  <div class="inner inner-putih"><div class="mini-lab" style="margin-top:0">Dataset</div>
+    <div><a href="https://zenodo.org/records/17982361" target="_blank">Roblox App Reviews for Aspect-Based Sentiment
+    Analysis</a> (Zenodo)<br>Lisensi data: CC BY 4.0</div></div>
+  <div class="inner inner-putih"><div class="mini-lab" style="margin-top:0">Model</div>
+    <div>TF-IDF unigram + bigram<br>LSA {n_komponen} komponen + {escape(model['algoritma'])} (k = {K})</div></div>
+</div>""")
