@@ -1,5 +1,15 @@
 # Panduan Aplikasi Clustering Ulasan Roblox
 
+**Coba aplikasinya:** https://roblox-review-clustering.streamlit.app/
+
+## Daftar isi
+
+1. [Pendahuluan](#1-pendahuluan)
+2. [Cara menjalankan aplikasi](#2-cara-menjalankan-aplikasi)
+3. [Cara menggunakan aplikasi](#3-cara-menggunakan-aplikasi)
+4. [Hasil pengelompokan](#4-hasil-pengelompokan)
+5. [Kendala dan keterbatasan](#5-kendala-dan-keterbatasan)
+
 ## 1. Pendahuluan
 
 Aplikasi ini mengelompokkan ulasan pengguna Roblox di Google Play Store berdasarkan kemiripan isinya. Dengan pengelompokan ini, pokok bahasan ulasan dapat diketahui tanpa membacanya satu per satu.
@@ -15,14 +25,16 @@ Pengolahan setiap ulasan terdiri atas empat tahap:
 
 ## 2. Cara menjalankan aplikasi
 
-Aplikasi membutuhkan Python 3.13, yaitu versi yang digunakan saat model dibuat.
+Cara termudah adalah membuka [aplikasi online](https://roblox-review-clustering.streamlit.app/) tanpa instalasi.
 
-1. Ekstrak file zip, lalu buka terminal pada folder `roblox-clustering-streamlit`.
+Untuk menjalankan di komputer sendiri, gunakan Python 3.13, yaitu versi yang dipakai saat model dibuat.
+
+1. Unduh atau ekstrak proyek, lalu buka terminal pada folder proyek.
 2. Buat lingkungan virtual (disarankan): `python -m venv .venv`
 3. Aktifkan lingkungan virtual. Windows: `.venv\Scripts\activate`. macOS atau Linux: `source .venv/bin/activate`
-4. Pasang library yang dibutuhkan: `pip install -r requirements.txt`
+4. Pasang library: `pip install -r requirements.txt`
 5. Jalankan aplikasi: `streamlit run app.py`
-6. Jika browser tidak terbuka otomatis, buka alamat `http://localhost:8501`.
+6. Jika browser tidak terbuka otomatis, buka `http://localhost:8501`.
 
 Aplikasi dihentikan dengan menekan `Ctrl+C` di terminal. Susunan folder tidak boleh diubah karena model dibaca dari folder `model/` dan data dari folder `data/`.
 
@@ -34,51 +46,78 @@ Aplikasi memiliki empat menu (tab) di bagian atas halaman.
 
 Menu ini digunakan untuk memeriksa satu ulasan.
 
-1. Pilih salah satu contoh, atau pilih **(tulis sendiri)** lalu ketik pada kotak **Ulasan**.
-2. Klik tombol **Prediksi cluster**.
-3. Perhatikan hasilnya: teks setelah preprocessing, nama cluster, kata kunci, dan grafik jarak.
+![Tampilan menu Prediksi ulasan](images/1-prediksi-ulasan.png)
 
-Sebagai contoh, ulasan "tolong kembalikan robux saya, item avatar yang aku beli dihapus" diproses menjadi `kembali robux item avatar beli hapus`. Ulasan ini masuk ke cluster 1, **Item hilang & Robux tidak dikembalikan**. Pada grafik jarak, cluster terpilih adalah yang batangnya **paling pendek**.
+**Langkah:**
+
+1. Pilih salah satu contoh, atau pilih **(tulis sendiri)** lalu ketik pada kotak **Ulasan**.
+2. Klik **Prediksi cluster**.
+
+**Hasil yang ditampilkan:**
+
+- **Setelah preprocessing:** kata-kata yang tersisa setelah teks diolah.
+- **Kotak hijau:** nomor dan nama cluster.
+- **Kata kunci cluster:** kata yang paling mewakili cluster tersebut.
+- **Grafik jarak:** kedekatan ulasan dengan tiap cluster. Batang **paling pendek** adalah cluster terpilih.
 
 ### 3.2 Prediksi file CSV
 
 Menu ini digunakan untuk memproses banyak ulasan sekaligus.
 
-1. Siapkan file CSV (pemisah koma, format UTF-8) yang memiliki kolom teks ulasan.
-2. Unggah file, lalu pilih **Kolom teks ulasan**. Kolom bernama `original_text` akan terpilih otomatis.
-3. Klik tombol **Prediksi semua**.
-4. Periksa grafik dan tabel hasil, lalu klik **Unduh hasil (CSV)**.
+![Tampilan menu Prediksi file CSV](images/2-prediksi-csv.png)
 
-File hasil memuat kolom asli dan tiga kolom tambahan: `teks_bersih`, `cluster`, dan `nama_cluster`. Berikut contoh isi file masukan:
+**Langkah:**
+
+1. Siapkan file CSV (pemisah koma, format UTF-8) yang memiliki kolom teks ulasan.
+2. Klik **Upload** dan pilih file.
+3. Pilih **Kolom teks ulasan**. Kolom bernama `original_text` akan terpilih otomatis.
+4. Klik **Prediksi semua**.
+5. Klik **Unduh hasil (CSV)** untuk menyimpan hasilnya.
+
+Contoh isi file:
 
 ```csv
 original_text
 sering ngelag padahal wifi lancar
 banyak bug tolong diperbaiki min
+tolong kembalikan robux saya
+game nya seru bisa mabar sama teman
 ```
+
+**Hasil yang ditampilkan:** grafik jumlah ulasan per cluster dan tabel berisi teks asli, teks bersih, serta nama cluster. File unduhan juga memuat nomor cluster.
 
 ### 3.3 Jelajahi cluster
 
-Menu ini digunakan untuk melihat gambaran setiap cluster.
+Menu ini digunakan untuk melihat gambaran setiap cluster. Bagian atas menampilkan grafik jumlah ulasan, grafik rata-rata rating, dan tabel ringkasan.
 
-1. Bandingkan jumlah ulasan dan rata-rata rating antar cluster melalui grafik dan tabel ringkasan.
-2. Pilih satu cluster untuk melihat kata kunci, jumlah ulasan, rata-rata rating, dan persentase rating 1–2.
+![Ringkasan seluruh cluster](images/3a-jelajahi-cluster.png)
+
+Bagian bawah menampilkan rincian satu cluster.
+
+![Rincian satu cluster](images/3b-detail-cluster.png)
+
+**Langkah:**
+
+1. Gulir ke bawah, lalu pilih cluster pada **Pilih cluster**.
+2. Perhatikan kata kunci, jumlah ulasan, rating rata-rata, dan persentase rating 1–2.
 3. Jika perlu, ketik kata pada kotak pencarian untuk menyaring ulasan.
 
-Tabel menampilkan paling banyak 20 ulasan yang diambil secara acak.
+Tabel menampilkan paling banyak 20 ulasan acak. Kolom `score` adalah rating dari pengguna.
 
 ### 3.4 Evaluasi model
 
 Menu ini menyajikan hasil pengujian model dan hanya untuk dibaca.
 
-- **Pemilihan jumlah cluster (k):** nilai metrik untuk setiap pilihan jumlah cluster.
+![Tampilan menu Evaluasi model](images/4-evaluasi-model.png)
+
+- **Pemilihan jumlah cluster (k):** grafik dan tabel metrik untuk k = 2 sampai 12.
 - **Perbandingan algoritma:** K-Means, Agglomerative (Ward), dan NMF.
 - **Perbandingan skenario:** pengaruh cara representasi teks dan preprocessing.
 - **Cluster vs Aspect:** perbandingan dengan label aspek bawaan dataset. Label ini tidak digunakan saat pengelompokan.
 
-## 4. Hasil pengelompokan
+Model memakai k = 6, yaitu k terkecil (minimal 3) yang cluster terbesarnya tidak lebih dari 40% ulasan.
 
-Model menghasilkan enam cluster: dua berisi pujian, tiga berisi keluhan yang spesifik, dan satu berisi campuran.
+## 4. Hasil pengelompokan
 
 | No | Cluster | Jumlah ulasan | Rating rata-rata | Rating 1–2 |
 | --- | --- | --- | --- | --- |
@@ -99,10 +138,10 @@ Nama cluster menunjukkan topik ulasan, bukan penilaian positif atau negatif. Con
 
 | Kendala | Penyebab | Solusi |
 | --- | --- | --- |
-| Library gagal dipasang atau model gagal dimuat | Versi Python atau library tidak sama dengan versi saat model dibuat | Gunakan Python 3.13 dan versi pada `requirements.txt` |
-| Muncul pesan "roblox_model.joblib versi lama" | File model tidak memiliki data `centroid_asli` | Jalankan ulang notebook revisi (sel 6.7), lalu ganti file model |
-| Muncul pesan "Tidak ada kata yang dikenali model" | Ulasan berbahasa Inggris, berisi huruf acak, atau memakai kata di luar data latih | Tulis ulasan berbahasa Indonesia yang lebih jelas |
-| Muncul keterangan hasil "kurang andal" | Ulasan hanya menyisakan kurang dari 3 kata setelah preprocessing | Tambahkan rincian pada ulasan |
+| Library gagal dipasang atau model gagal dimuat | Versi Python atau library tidak sama | Gunakan Python 3.13 dan versi pada `requirements.txt` |
+| Pesan "roblox_model.joblib versi lama" | File model tidak memiliki data `centroid_asli` | Jalankan ulang notebook revisi (sel 6.7), lalu ganti file model |
+| Pesan "Tidak ada kata yang dikenali model" | Ulasan berbahasa Inggris, huruf acak, atau kata di luar data latih | Tulis ulasan berbahasa Indonesia yang lebih jelas |
+| Keterangan hasil "kurang andal" | Kurang dari 3 kata tersisa setelah preprocessing | Tambahkan rincian pada ulasan |
 
 ### 5.2 Keterbatasan model
 
