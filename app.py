@@ -23,11 +23,32 @@ MODEL_DIR = BASE / 'model'
 DATA_DIR = BASE / 'data'
 ASSET_DIR = BASE / 'assets'
 
+# ===========================================================================
+# FONT — ganti font cukup di sini (nama harus persis seperti di fonts.google.com)
+# ===========================================================================
+FONT_JUDUL = 'Space Grotesk'    # judul, nama cluster, angka besar
+FONT_TEKS = 'Inter'             # teks biasa, label widget
+FONT_MONO = 'JetBrains Mono'    # label kecil berhuruf kapital, angka di grafik
+# Ketebalan yang diminta dari Google Fonts. Jika sebuah font hanya punya satu ketebalan
+# (mis. 'Press Start 2P' hanya 400), ubah bobotnya menjadi '400' agar font tetap termuat.
+BOBOT = {FONT_JUDUL: '500;600;700', FONT_TEKS: '400;500;600', FONT_MONO: '400;500'}
+
+
+def url_google_font(nama, bobot):
+    return f"https://fonts.googleapis.com/css2?family={nama.replace(' ', '+')}:wght@{bobot}&display=swap"
+
+
+# Satu @import per font: jika satu font gagal dimuat, font lain tetap tampil
+IMPORT_FONT = '\n'.join(f"@import url('{url_google_font(f, BOBOT[f])}');" for f in dict.fromkeys(BOBOT))
+CSS_JUDUL = f"'{FONT_JUDUL}', 'Inter', sans-serif"
+CSS_TEKS = f"'{FONT_TEKS}', 'Segoe UI', Helvetica, Arial, sans-serif"
+CSS_MONO = f"'{FONT_MONO}', Consolas, Menlo, monospace"
+
 # Palet warna (sesuai konsep desain)
 BG, CARD, SURFACE = '#080D1B', '#101A2E', '#16243B'
 BLUE, CYAN, GREEN = '#168BFF', '#00D9FF', '#00D084'
 TEXT, MUTED, BORDER = '#F4F7FC', '#9AAAC0', 'rgba(80, 150, 220, 0.20)'
-MONO = 'JetBrains Mono, Consolas, Menlo, monospace'
+MONO = CSS_MONO.replace("'", '')   # untuk grafik Altair
 RIBU_LABEL = "replace(format(datum.value, ','), /,/g, '.')"   # 1,000 -> 1.000
 AKSEN_CLUSTER = ['#168BFF', '#00D9FF', '#00D084', '#5B9BFF', '#33C3E8', '#7FB8FF']
 
@@ -154,10 +175,10 @@ HERO_BG = (f"linear-gradient(100deg, rgba(8,13,27,.96) 0%, rgba(8,13,27,.86) 45%
 
 st.markdown(f"""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap');
+{IMPORT_FONT}
 
-html, body, .stMarkdown, p, label, input, textarea, [data-testid="stWidgetLabel"] {{ font-family: 'Inter', sans-serif; }}
-[data-testid="stMarkdownContainer"] div, [data-testid="stMarkdownContainer"] span {{ font-family: 'Inter', sans-serif; }}
+html, body, .stMarkdown, p, label, input, textarea, [data-testid="stWidgetLabel"] {{ font-family: {CSS_TEKS}; }}
+[data-testid="stMarkdownContainer"] div, [data-testid="stMarkdownContainer"] span {{ font-family: {CSS_TEKS}; }}
 [data-testid="stIconMaterial"], [class*="material-symbols"] {{ font-family: 'Material Symbols Rounded' !important; }}
 [data-testid="stAppViewContainer"] {{
   background:
@@ -168,7 +189,7 @@ html, body, .stMarkdown, p, label, input, textarea, [data-testid="stWidgetLabel"
 [data-testid="stHeader"] {{ background: transparent; }}
 [data-testid="stHeaderActionElements"], .stMarkdown h1 a, .stMarkdown h2 a {{ display: none !important; }}
 .block-container {{ max-width: 1240px; padding-top: 1.2rem; padding-bottom: 2rem; }}
-h1, h2, h3, h4 {{ font-family: 'Space Grotesk', sans-serif !important; color: {TEXT}; letter-spacing: -.01em; }}
+h1, h2, h3, h4 {{ font-family: {CSS_JUDUL} !important; color: {TEXT}; letter-spacing: -.01em; }}
 
 /* ---------- HERO ---------- */
 .hero {{ position: relative; overflow: hidden; border: 1px solid {BORDER}; border-radius: 20px;
@@ -177,24 +198,24 @@ h1, h2, h3, h4 {{ font-family: 'Space Grotesk', sans-serif !important; color: {T
   background: linear-gradient(rgba(0,217,255,.06) 1px, transparent 1px) 0 0/28px 28px,
               linear-gradient(90deg, rgba(0,217,255,.06) 1px, transparent 1px) 0 0/28px 28px;
   -webkit-mask-image: linear-gradient(90deg, transparent 35%, #000 100%); mask-image: linear-gradient(90deg, transparent 35%, #000 100%); }}
-.hero-kicker {{ font-family: 'JetBrains Mono', monospace; font-size: .78rem; letter-spacing: .22em; color: {CYAN}; }}
+.hero-kicker {{ font-family: {CSS_MONO}; font-size: .78rem; letter-spacing: .22em; color: {CYAN}; }}
 .hero h1 {{ font-size: clamp(2.1rem, 5vw, 3.7rem); line-height: 1.02; margin: 14px 0 10px; font-weight: 700;
   background: linear-gradient(90deg, {TEXT} 0%, {TEXT} 55%, {CYAN} 100%); -webkit-background-clip: text;
   -webkit-text-fill-color: transparent; text-shadow: 0 0 40px rgba(22,139,255,.25); position: relative; z-index: 2; }}
-.hero-sub {{ font-family: 'Space Grotesk', sans-serif; font-size: clamp(1.05rem, 2vw, 1.35rem); color: {TEXT}; opacity: .92;
+.hero-sub {{ font-family: {CSS_JUDUL}; font-size: clamp(1.05rem, 2vw, 1.35rem); color: {TEXT}; opacity: .92;
   margin-bottom: 14px; position: relative; z-index: 2; }}
 .hero-desc {{ color: {MUTED}; max-width: 640px; line-height: 1.65; position: relative; z-index: 2; }}
 .badges {{ display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; position: relative; z-index: 2; }}
-.badge {{ font-family: 'JetBrains Mono', monospace; font-size: .74rem; letter-spacing: .14em; color: {TEXT};
+.badge {{ font-family: {CSS_MONO}; font-size: .74rem; letter-spacing: .14em; color: {TEXT};
   padding: 7px 14px; border: 1px solid rgba(0,217,255,.45); border-radius: 999px; background: rgba(22,139,255,.10);
   box-shadow: 0 0 14px rgba(0,217,255,.12); }}
-.hero-title-block {{ font-family: 'Space Grotesk', sans-serif; font-size: .82rem; color: {MUTED}; margin-top: 22px;
+.hero-title-block {{ font-family: {CSS_JUDUL}; font-size: .82rem; color: {MUTED}; margin-top: 22px;
   max-width: 720px; line-height: 1.5; position: relative; z-index: 2; text-transform: uppercase; letter-spacing: .04em; }}
 .cubes {{ position: absolute; right: 48px; top: 50%; transform: translateY(-50%); width: 300px; height: 300px; z-index: 1; opacity: .9; }}
 
 /* ---------- SECTION HEADER ---------- */
 .sec {{ margin: 64px 0 22px; }}
-.sec-no {{ font-family: 'JetBrains Mono', monospace; color: {CYAN}; font-size: .78rem; letter-spacing: .2em; }}
+.sec-no {{ font-family: {CSS_MONO}; color: {CYAN}; font-size: .78rem; letter-spacing: .2em; }}
 .sec h2 {{ font-size: clamp(1.5rem, 3vw, 2.05rem); margin: 6px 0 6px; padding: 0; }}
 .sec p {{ color: {MUTED}; margin: 0; max-width: 780px; line-height: 1.6; }}
 .sec-line {{ height: 1px; margin-top: 16px; background: linear-gradient(90deg, {BLUE}, rgba(0,217,255,.25) 35%, transparent 80%); }}
@@ -206,9 +227,9 @@ h1, h2, h3, h4 {{ font-family: 'Space Grotesk', sans-serif !important; color: {T
 .kpi::before {{ content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: linear-gradient({CYAN}, {BLUE}); }}
 .kpi-ico {{ width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center;
   background: rgba(22,139,255,.14); border: 1px solid rgba(0,217,255,.3); margin-bottom: 14px; }}
-.kpi-val {{ font-family: 'Space Grotesk', sans-serif; font-size: 2.3rem; font-weight: 700; color: {TEXT}; line-height: 1; }}
+.kpi-val {{ font-family: {CSS_JUDUL}; font-size: 2.3rem; font-weight: 700; color: {TEXT}; line-height: 1; }}
 .kpi-lab {{ color: {MUTED}; font-size: .9rem; margin-top: 8px; }}
-.kpi-note {{ font-family: 'JetBrains Mono', monospace; color: {CYAN}; font-size: .7rem; letter-spacing: .08em; margin-top: 6px; }}
+.kpi-note {{ font-family: {CSS_MONO}; color: {CYAN}; font-size: .7rem; letter-spacing: .08em; margin-top: 6px; }}
 
 /* ---------- PANEL & CARD ---------- */
 .panel {{ background: {CARD}; border: 1px solid {BORDER}; border-radius: 16px; padding: 20px 22px; }}
@@ -216,11 +237,11 @@ h1, h2, h3, h4 {{ font-family: 'Space Grotesk', sans-serif !important; color: {T
 .ccard {{ background: linear-gradient(170deg, {CARD} 0%, {SURFACE} 100%); border: 1px solid {BORDER};
   border-radius: 16px; padding: 22px; border-top: 3px solid var(--acc); }}
 .ccard-head {{ display: flex; align-items: flex-start; gap: 12px; }}
-.cno {{ font-family: 'JetBrains Mono', monospace; font-size: .8rem; color: var(--acc); border: 1px solid var(--acc);
+.cno {{ font-family: {CSS_MONO}; font-size: .8rem; color: var(--acc); border: 1px solid var(--acc);
   border-radius: 8px; padding: 3px 8px; white-space: nowrap; }}
-.cname {{ font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 1.12rem; color: {TEXT}; line-height: 1.3; }}
+.cname {{ font-family: {CSS_JUDUL}; font-weight: 600; font-size: 1.12rem; color: {TEXT}; line-height: 1.3; }}
 .cstats {{ display: flex; gap: 18px; margin: 14px 0 12px; flex-wrap: wrap; }}
-.cstat b {{ display: block; font-family: 'Space Grotesk', sans-serif; font-size: 1.25rem; color: {TEXT}; }}
+.cstat b {{ display: block; font-family: {CSS_JUDUL}; font-size: 1.25rem; color: {TEXT}; }}
 .cstat span {{ font-size: .75rem; color: {MUTED}; }}
 .cinterp {{ color: #C9D4E5; font-size: .9rem; line-height: 1.55; margin-bottom: 12px; }}
 .chips {{ display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }}
@@ -228,15 +249,15 @@ h1, h2, h3, h4 {{ font-family: 'Space Grotesk', sans-serif !important; color: {T
   border-radius: 6px; padding: 3px 8px; }}
 .quote {{ font-size: .84rem; color: {MUTED}; border-left: 2px solid var(--acc); padding: 4px 0 4px 12px; margin: 8px 0;
   line-height: 1.5; font-style: italic; }}
-.mini-lab {{ font-family: 'JetBrains Mono', monospace; font-size: .68rem; letter-spacing: .16em; color: {MUTED}; margin: 4px 0 6px; }}
+.mini-lab {{ font-family: {CSS_MONO}; font-size: .68rem; letter-spacing: .16em; color: {MUTED}; margin: 4px 0 6px; }}
 
 /* ---------- PREDICTION RESULT ---------- */
 .result {{ border: 1px solid rgba(0,217,255,.45); border-radius: 16px; padding: 22px;
   background: radial-gradient(circle at 100% 0%, rgba(0,217,255,.14), transparent 50%), {CARD};
   box-shadow: 0 0 30px rgba(0,217,255,.10); }}
-.result-no {{ font-family: 'JetBrains Mono', monospace; color: {CYAN}; letter-spacing: .14em; font-size: .78rem; }}
-.result-name {{ font-family: 'Space Grotesk', sans-serif; font-size: 1.6rem; font-weight: 700; color: {TEXT}; margin: 6px 0 14px; }}
-.mono {{ font-family: 'JetBrains Mono', monospace; font-size: .85rem; color: {CYAN}; background: rgba(0,217,255,.07);
+.result-no {{ font-family: {CSS_MONO}; color: {CYAN}; letter-spacing: .14em; font-size: .78rem; }}
+.result-name {{ font-family: {CSS_JUDUL}; font-size: 1.6rem; font-weight: 700; color: {TEXT}; margin: 6px 0 14px; }}
+.mono {{ font-family: {CSS_MONO}; font-size: .85rem; color: {CYAN}; background: rgba(0,217,255,.07);
   border: 1px solid {BORDER}; border-radius: 8px; padding: 8px 12px; word-break: break-word; }}
 .warn {{ color: #FFD27A; font-size: .85rem; margin-top: 10px; }}
 .placeholder {{ border: 1px dashed {BORDER}; border-radius: 16px; padding: 40px 24px; text-align: center; color: {MUTED}; }}
@@ -244,16 +265,16 @@ h1, h2, h3, h4 {{ font-family: 'Space Grotesk', sans-serif !important; color: {T
 /* ---------- METRIC GUIDE ---------- */
 .mgrid {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 8px; }}
 .mcard {{ background: {CARD}; border: 1px solid {BORDER}; border-radius: 12px; padding: 14px 16px; }}
-.mcard b {{ font-family: 'Space Grotesk', sans-serif; color: {TEXT}; }}
-.mcard .dir {{ display: block; margin-top: 3px; font-family: 'JetBrains Mono', monospace; font-size: .7rem; color: {GREEN}; letter-spacing: .08em; }}
+.mcard b {{ font-family: {CSS_JUDUL}; color: {TEXT}; }}
+.mcard .dir {{ display: block; margin-top: 3px; font-family: {CSS_MONO}; font-size: .7rem; color: {GREEN}; letter-spacing: .08em; }}
 .mcard p {{ color: {MUTED}; font-size: .82rem; margin: 6px 0 0; line-height: 1.45; }}
 .note {{ color: {MUTED}; font-size: .84rem; line-height: 1.55; }}
-.sub-title {{ font-family: 'Space Grotesk', sans-serif; font-size: 1.15rem; font-weight: 600; color: {TEXT}; margin: 28px 0 4px; }}
+.sub-title {{ font-family: {CSS_JUDUL}; font-size: 1.15rem; font-weight: 600; color: {TEXT}; margin: 28px 0 4px; }}
 
 /* ---------- FOOTER ---------- */
 .footer {{ margin-top: 72px; border-top: 1px solid {BORDER}; padding: 28px 4px 8px; display: flex; flex-wrap: wrap;
   justify-content: space-between; gap: 16px; color: {MUTED}; font-size: .85rem; line-height: 1.6; }}
-.footer b {{ color: {TEXT}; font-family: 'Space Grotesk', sans-serif; }}
+.footer b {{ color: {TEXT}; font-family: {CSS_JUDUL}; }}
 .footer a {{ color: {CYAN}; text-decoration: none; }}
 
 /* ---------- WIDGET STREAMLIT ---------- */
@@ -271,28 +292,28 @@ h1, h2, h3, h4 {{ font-family: 'Space Grotesk', sans-serif !important; color: {T
 }}
 
 /* ---------- TOP NAVIGATION TABS ---------- */
-[data-testid="stTabs"] [data-baseweb="tab-list"] {
+[data-testid="stTabs"] [data-baseweb="tab-list"] {{
   gap: 8px;
   border-bottom: 1px solid rgba(80, 150, 220, 0.20);
   background: rgba(16, 26, 46, 0.72);
   padding: 8px 10px 0;
   border-radius: 14px 14px 0 0;
-}
-[data-testid="stTabs"] button[role="tab"] {
+}}
+[data-testid="stTabs"] button[role="tab"] {{
   color: #9AAAC0;
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: {CSS_JUDUL};
   font-weight: 600;
   border-radius: 10px 10px 0 0;
   padding: 12px 18px;
-}
-[data-testid="stTabs"] button[role="tab"][aria-selected="true"] {
+}}
+[data-testid="stTabs"] button[role="tab"][aria-selected="true"] {{
   color: #00D9FF;
   background: rgba(22, 139, 255, 0.12);
   border-bottom: 2px solid #00D9FF;
-}
-[data-testid="stTabs"] button[role="tab"]:hover {
+}}
+[data-testid="stTabs"] button[role="tab"]:hover {{
   color: #F4F7FC;
-}
+}}
 
 </style>
 """, unsafe_allow_html=True)
@@ -301,13 +322,13 @@ h1, h2, h3, h4 {{ font-family: 'Space Grotesk', sans-serif !important; color: {T
 def tema_altair():
     return {'config': {
         'background': 'transparent', 'view': {'stroke': 'transparent'},
-        'font': 'Inter, Segoe UI, Helvetica, Arial, sans-serif',
+        'font': CSS_TEKS.replace("'", ''),
         'axis': {'labelColor': MUTED, 'titleColor': MUTED, 'gridColor': 'rgba(154,170,192,0.12)',
                  'domainColor': 'rgba(154,170,192,0.25)', 'tickColor': 'rgba(154,170,192,0.25)',
                  'labelFontSize': 12, 'titleFontSize': 12, 'titleFontWeight': 500},
         'legend': {'labelColor': MUTED, 'titleColor': MUTED, 'labelFontSize': 12},
-        'header': {'labelColor': TEXT, 'labelFontSize': 13, 'labelFont': 'Space Grotesk, Inter, sans-serif', 'title': None},
-        'title': {'color': TEXT, 'font': 'Space Grotesk, Inter, sans-serif', 'fontSize': 14, 'anchor': 'start'},
+        'header': {'labelColor': TEXT, 'labelFontSize': 13, 'labelFont': CSS_JUDUL.replace("'", ''), 'title': None},
+        'title': {'color': TEXT, 'font': CSS_JUDUL.replace("'", ''), 'fontSize': 14, 'anchor': 'start'},
     }}
 
 
