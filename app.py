@@ -10,6 +10,7 @@ Jalankan:  streamlit run app.py
 from html import escape
 from pathlib import Path
 from string import Template
+import textwrap
 import base64
 
 import altair as alt
@@ -56,6 +57,12 @@ KUNING, UNGU, MERAH, BIRU = '#FFD23F', '#B455F5', '#F2455A', '#2F9BFF'
 TEKS = '#1B2A4A'
 AKSEN_CLUSTER = ['#4CD964', '#FFB020', '#FF5C8A', '#3DA5FF', '#B455F5', '#FF7A3D']
 RIBU_LABEL = "replace(format(datum.value, ','), /,/g, '.')"   # 1,000 -> 1.000
+# Label panjang dipecah jadi beberapa baris (pemisah '|') agar muat di desktop maupun HP
+LABEL_BARIS = "split(datum.label, '|')"
+
+
+def bungkus(teks, lebar=24):
+    return '|'.join(textwrap.wrap(str(teks), lebar))
 
 st.set_page_config(page_title='Roblox Review Intelligence', page_icon='🎮', layout='wide',
                    initial_sidebar_state='collapsed')
@@ -290,7 +297,7 @@ html, body, .stMarkdown, p, label, input, textarea, button, [data-testid="stWidg
 
 /* ---------- HERO ---------- */
 .hero { display: grid; grid-template-columns: 1.15fr 1fr; gap: 22px; align-items: stretch; }
-.hero h1 { font-size: clamp(2.6rem, 5.6vw, 4.3rem); line-height: .95; margin: 6px 0 12px; padding: 0; letter-spacing: .02em; }
+.hero h1 { color: #fff !important; font-size: clamp(2.6rem, 5.6vw, 4.3rem); line-height: .95; margin: 6px 0 12px; padding: 0; letter-spacing: .02em; }
 .hero h1 .kuning { color: $kuning; }
 .hero-sub { font-weight: 700; font-size: 1.15rem; margin-bottom: 10px; }
 .hero-desc { color: $navy; font-weight: 500; line-height: 1.55; }
@@ -371,7 +378,9 @@ html, body, .stMarkdown, p, label, input, textarea, button, [data-testid="stWidg
 [data-testid="stDataFrame"] { border: 3px solid $navy; border-radius: 14px; overflow: hidden; background: #fff; }
 [data-testid="stExpander"] details { background: #fff; border: 3px solid $navy !important; border-radius: 14px; }
 [data-testid="stExpander"] summary p { font-weight: 700; color: $navy; }
-[data-testid="stVegaLiteChart"] { background: #fff; border: 3px solid $navy; border-radius: 16px; padding: 10px 8px 4px; }
+/* kotak putih pembungkus grafik (container ber-key 'grafik_...') */
+[class*="st-key-grafik"] { overflow-x: auto; background: #fff; border: 3px solid $navy; border-radius: 16px; padding: 10px 12px 6px !important;
+  box-shadow: inset 0 -4px 0 #D5ECF8; }
 [data-testid="stCaptionContainer"] p { color: $navy !important; font-weight: 600; }
 
 @media (max-width: 900px) {
@@ -408,6 +417,16 @@ def html(potongan):
     st.markdown('\n'.join(baris.strip() for baris in potongan.splitlines()), unsafe_allow_html=True)
 
 
+_nomor_grafik = [0]
+
+
+def grafik(chart, width='stretch'):
+    """Tampilkan grafik Altair di dalam kotak putih bergaris tepi navy."""
+    _nomor_grafik[0] += 1
+    with st.container(key=f'grafik_{_nomor_grafik[0]}'):
+        st.altair_chart(chart, width=width)
+
+
 def ribu(n):
     """Format ribuan ala Indonesia: 7364 -> 7.364"""
     return f'{int(n):,}'.replace(',', '.')
@@ -441,7 +460,7 @@ tab_overview, tab_clusters, tab_prediction, tab_evaluation = st.tabs([
 
 dist = ringkasan[['cluster', 'nama_cluster', 'jumlah', 'rating_rata2', 'persen_rating_1_2']].copy()
 dist['persen'] = 100 * dist['jumlah'] / dist['jumlah'].sum()
-dist['label'] = dist['cluster'].astype(str) + ' · ' + dist['nama_cluster']
+dist['label'] = (dist['cluster'].astype(str) + ' · ' + dist['nama_cluster']).map(bungkus)
 dist['kode'] = 'C' + dist['cluster'].astype(str)
 dist['teks'] = dist.apply(lambda r: f"{ribu(r.jumlah)}  ({r.persen:.1f}%)", axis=1)
 urutan = dist.sort_values('jumlah', ascending=False)['label'].tolist()
@@ -505,17 +524,17 @@ with tab_overview:
         kiri, kanan = st.columns([1.65, 1], gap='medium')
         with kiri:
             dasar = alt.Chart(dist).encode(
-                y=alt.Y('label:N', sort=urutan, title=None, axis=alt.Axis(labelLimit=420, labelFontSize=13, labelPadding=10,
+                y=alt.Y('label:N', sort=urutan, title=None, axis=alt.Axis(labelExpr=LABEL_BARIS, labelLimit=240, labelFontSize=13, labelPadding=10,
                                                                           ticks=False, domain=False)),
                 x=alt.X('jumlah:Q', title='Jumlah ulasan', axis=alt.Axis(grid=True, tickCount=5, labelExpr=RIBU_LABEL),
-                        scale=alt.Scale(domain=[0, dist['jumlah'].max() * 1.32])))
+                        scale=alt.Scale(domain=[0, dist['jumlah'].max() * 1.45])))
             batang = dasar.mark_bar(cornerRadius=8, height=26, stroke=NAVY, strokeWidth=2.5).encode(
                 color=alt.Color('cluster:N', scale=SKALA_CLUSTER, legend=None),
                 tooltip=[alt.Tooltip('nama_cluster:N', title='Cluster'), alt.Tooltip('jumlah:Q', title='Jumlah', format=','),
                          alt.Tooltip('persen:Q', title='Persentase (%)', format='.1f'),
                          alt.Tooltip('rating_rata2:Q', title='Rating rata-rata', format='.2f')])
             teks = dasar.mark_text(align='left', dx=8, color=NAVY, fontSize=13, fontWeight=700).encode(text='teks:N')
-            st.altair_chart((batang + teks).properties(height=K * 52 + 20), width='stretch')
+            grafik((batang + teks).properties(height=K * 52 + 20), width='stretch')
         with kanan:
             rating = alt.Chart(dist).mark_circle(size=300, opacity=1, stroke=NAVY, strokeWidth=2.5).encode(
                 x=alt.X('rating_rata2:Q', title='Rating rata-rata (1–5)', scale=alt.Scale(domain=[1, 5])),
@@ -528,7 +547,7 @@ with tab_overview:
                 x='awal:Q', x2='rating_rata2:Q', y=alt.Y('kode:N', sort=urutan_kode))
             nilai = rating.mark_text(dy=-19, color=NAVY, fontSize=12, fontWeight=700).encode(
                 text=alt.Text('rating_rata2:Q', format='.2f'))
-            st.altair_chart((garis + rating + nilai).properties(height=K * 52 + 20), width='stretch')
+            grafik((garis + rating + nilai).properties(height=K * 52 + 20), width='stretch')
         html('<div class="note note-panel">Kiri: jumlah ulasan dan persentase. Kanan: rata-rata rating bintang tiap cluster '
              '(C = nomor cluster). Rating berasal dari ulasan asli, bukan input model.</div>')
 
@@ -644,16 +663,16 @@ with tab_prediction:
               {peringatan}
               <div class="mini-lab">Kata kunci cluster</div><div class="chips">{chips}</div>
             </div>""")
-            jarak_df = pd.DataFrame({'label': [f'C{c} · {NAMA[c]}' for c in range(K)], 'jarak': h['jarak'],
+            jarak_df = pd.DataFrame({'label': [bungkus(f'C{c} · {NAMA[c]}') for c in range(K)], 'jarak': h['jarak'],
                                      'terpilih': [c == h['cluster'] for c in range(K)]})
             html('<div style="height:14px"></div>')
             grafik_jarak = alt.Chart(jarak_df).mark_bar(cornerRadius=6, height=18, stroke=NAVY, strokeWidth=2).encode(
                 y=alt.Y('label:N', sort=alt.EncodingSortField('jarak', order='ascending'), title=None,
-                        axis=alt.Axis(labelLimit=360, ticks=False, domain=False)),
-                x=alt.X('jarak:Q', title='Jarak ke centroid (makin kecil makin dekat)'),
+                        axis=alt.Axis(labelExpr=LABEL_BARIS, labelLimit=240, ticks=False, domain=False)),
+                x=alt.X('jarak:Q', title='Jarak ke centroid (kecil = dekat)'),
                 color=alt.condition('datum.terpilih', alt.value(HIJAU), alt.value('#CFE6F3')),
                 tooltip=[alt.Tooltip('label:N', title='Cluster'), alt.Tooltip('jarak:Q', title='Jarak', format='.3f')])
-            st.altair_chart(grafik_jarak.properties(height=K * 40 + 10, title='Jarak ke setiap cluster'), width='stretch')
+            grafik(grafik_jarak.properties(height=K * 56 + 10, title='Jarak ke setiap cluster'), width='stretch')
 
     html('<div style="height:24px"></div>')
     with st.container(key='panel_csv'):
@@ -680,10 +699,11 @@ with tab_prediction:
             df_out = st.session_state.get('hasil_csv')
             if df_out is not None and st.session_state.get('kolom_csv') in df_out:
                 hitung = df_out['nama_cluster'].value_counts().rename_axis('nama_cluster').reset_index(name='jumlah')
-                st.altair_chart(alt.Chart(hitung).mark_bar(cornerRadius=6, height=20, color=HIJAU, stroke=NAVY, strokeWidth=2).encode(
-                    y=alt.Y('nama_cluster:N', sort='-x', title=None, axis=alt.Axis(labelLimit=380, ticks=False)),
+                hitung['label'] = hitung['nama_cluster'].map(bungkus)
+                grafik(alt.Chart(hitung).mark_bar(cornerRadius=6, height=20, color=HIJAU, stroke=NAVY, strokeWidth=2).encode(
+                    y=alt.Y('label:N', sort='-x', title=None, axis=alt.Axis(labelExpr=LABEL_BARIS, labelLimit=240, ticks=False)),
                     x=alt.X('jumlah:Q', title='Jumlah ulasan'), tooltip=['nama_cluster', 'jumlah'])
-                    .properties(height=len(hitung) * 34 + 20), width='stretch')
+                    .properties(height=len(hitung) * 52 + 20), width='stretch')
                 st.dataframe(df_out[[st.session_state['kolom_csv'], 'teks_bersih', 'nama_cluster']], hide_index=True, width='stretch')
                 st.download_button('Download hasil prediksi (CSV)', df_out.to_csv(index=False).encode('utf-8'),
                                    'hasil_prediksi_cluster.csv', 'text/csv')
@@ -707,7 +727,7 @@ def grafik_perbandingan(df, judul_sumbu, sorot):
         tooltip=[judul_sumbu, 'Metrik', alt.Tooltip('Nilai:Q', format='.3f')])
     label = dasar.mark_text(align='left', dx=4, color=NAVY, fontSize=11, fontWeight=700).encode(
         text=alt.Text('Nilai:Q', format='.3f'))
-    return (batang + label).properties(width=245, height=len(df) * 27 + 10).facet(
+    return (batang + label).properties(width=215, height=len(df) * 27 + 10).facet(
         facet=alt.Facet('Metrik:N', sort=metrik, title=None), columns=3).resolve_scale(x='independent')
 
 
@@ -739,9 +759,9 @@ with tab_evaluation:
             x=alt.X('k:O', title='k', axis=alt.Axis(labelAngle=0)), y=alt.Y('Nilai:Q', title=None, scale=alt.Scale(zero=False)),
             tooltip=['Metrik', 'k', alt.Tooltip('Nilai:Q', format='.3f')])
         aturan = dasar_k.transform_filter(f'datum.k == {K}').mark_rule(color=PINK, strokeDash=[6, 4], strokeWidth=2.5).encode(x='k:O')
-        grafik_k = alt.layer(garis_k, aturan).properties(width=280, height=170).facet(
+        grafik_k = alt.layer(garis_k, aturan).properties(width=255, height=170).facet(
             facet=alt.Facet('Metrik:N', sort=metrik_k, title=None), columns=3).resolve_scale(y='independent')
-        st.altair_chart(grafik_k, width='content')
+        grafik(grafik_k, width='content')
         with st.expander('Tabel lengkap pemilihan k'):
             st.dataframe(evaluasi['k'].round(3), width='stretch')
 
@@ -751,14 +771,14 @@ with tab_evaluation:
         html(f'<div class="note note-panel">Ketiga algoritma memakai k = {K}. Silhouette, Davies-Bouldin, dan Calinski-Harabasz '
              'dihitung di ruang LSA yang dioptimasi K-Means, sehingga cenderung menguntungkan K-Means. Coherence NPMI dan ukuran '
              'cluster terbesar lebih adil untuk membandingkan. Batang hijau = algoritma terpilih.</div>')
-        st.altair_chart(grafik_perbandingan(evaluasi['algoritma'], 'Algoritma', model['algoritma']), width='content')
+        grafik(grafik_perbandingan(evaluasi['algoritma'], 'Algoritma', model['algoritma']), width='content')
 
     html('<div style="height:24px"></div>')
     with st.container(key='panel_skenario'):
         judul_panel('Perbandingan Skenario', 'lapisan')
         html(f'<div class="note note-panel">K-Means k = {K} pada setiap representasi. Nilai antar skenario hanya indikasi, karena '
              'ruang fitur dan kosakatanya berbeda. Batang hijau = representasi utama (TF-IDF unigram + bigram).</div>')
-        st.altair_chart(grafik_perbandingan(evaluasi['skenario'], 'Skenario', 'tfidf_unigram_bigram'), width='content')
+        grafik(grafik_perbandingan(evaluasi['skenario'], 'Skenario', 'tfidf_unigram_bigram'), width='content')
         with st.expander('Tabel perbandingan algoritma & skenario'):
             st.dataframe(evaluasi['algoritma'].round(3), width='stretch')
             st.dataframe(evaluasi['skenario'].round(3), width='stretch')
@@ -771,16 +791,17 @@ with tab_evaluation:
         nama_idx = evaluasi['aspect'].index.name or 'index'
         asp = evaluasi['aspect'].reset_index().melt(id_vars=nama_idx, var_name='Aspect', value_name='Persen')
         asp = asp.rename(columns={nama_idx: 'Cluster'})
+        asp['label'] = asp['Cluster'].map(bungkus)
         panas = alt.Chart(asp).encode(
             x=alt.X('Aspect:N', title=None, axis=alt.Axis(labelAngle=0, orient='top', ticks=False, domain=False)),
-            y=alt.Y('Cluster:N', title=None, axis=alt.Axis(labelLimit=360, ticks=False, domain=False)))
+            y=alt.Y('label:N', title=None, axis=alt.Axis(labelExpr=LABEL_BARIS, labelLimit=240, ticks=False, domain=False)))
         kotak = panas.mark_rect(cornerRadius=8, stroke=NAVY, strokeWidth=2).encode(
             color=alt.Color('Persen:Q', scale=alt.Scale(range=['#EAF7FF', '#9EDCF7', CYAN, '#1C7FC2']), legend=None),
             tooltip=['Cluster', 'Aspect', alt.Tooltip('Persen:Q', format='.1f')])
         angka = panas.mark_text(fontSize=13, fontWeight=700).encode(
             text=alt.Text('Persen:Q', format='.1f'),
             color=alt.condition('datum.Persen > 65', alt.value('#FFFFFF'), alt.value(NAVY)))
-        st.altair_chart((kotak + angka).properties(height=len(evaluasi['aspect']) * 46 + 30), width='stretch')
+        grafik((kotak + angka).properties(height=len(evaluasi['aspect']) * 46 + 30), width='stretch')
 
 
 # ===========================================================================
