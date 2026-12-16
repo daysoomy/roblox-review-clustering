@@ -1,0 +1,12 @@
+# Versi scikit-learn, numpy, dan scipy HARUS sama dengan versi saat roblox_model.joblib dibuat.
+# Model di folder model/ dibuat dengan versi di bawah ini (Python 3.13).
+# Jika model dibuat ulang di Colab, cek versinya dengan:
+#   import sklearn, numpy, scipy; print(sklearn.__version__, numpy.__version__, scipy.__version__)
+# lalu ganti tiga baris ini.
+scikit-learn==1.9.1
+numpy==2.5.3
+scipy==1.18.1
+pandas==3.0.5
+joblib==1.6.0
+streamlit==1.68.0
+Sastrawi==1.0.1
