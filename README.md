@@ -51,6 +51,6 @@ Roblox App Reviews for Aspect-Based Sentiment Analysis (Multilingual ID/EN), Zen
 
 ## Tim
 
-Naomy Athaya Jovany (5052241002)
-Shafa Agnia Ramadhani (5052241029)
-Agata Corinna Widyawati (5052241036)
+- Naomy Athaya Jovany (5052241002)
+- Shafa Agnia Ramadhani (5052241029)
+- Agata Corinna Widyawati (5052241036)
